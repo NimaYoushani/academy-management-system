@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}پیش‌نمایش ورود اطلاعات{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// import preview</span>
+      <h1>پیش‌نمایش ورود اطلاعات</h1>
+      <p class="desc">{{ valid|length }} ردیف معتبر برای ثبت، {{ errors|length }} ردیف دارای خطا (نادیده گرفته می‌شود).</p>
+    </div>
+  </div>
+
+  {% if errors %}
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-title">ردیف‌های دارای خطا (وارد نمی‌شوند)</div>
+      {% for e in errors %}
+        <div class="alert-row danger">
+          <span class="tag">ردیف {{ e.row }}</span>
+          <span>{{ e.data.first_name }} {{ e.data.last_name }} — {{ e.errors|join:"، " }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {% if valid %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>ردیف</th><th>نام</th><th>نام خانوادگی</th><th>تماس</th><th>تماس والدین</th><th>نام پدر</th><th>تماس پدر</th><th>تماس مادر</th><th>تاریخ تولد</th><th>جنسیت</th><th>سطح</th>{% if has_class_field %}<th>کلاس</th>{% endif %}</tr>
+        </thead>
+        <tbody>
+          {% for r in valid %}
+            <tr>
+              <td class="mono">{{ r.row }}</td>
+              <td>{{ r.first_name }}</td><td>{{ r.last_name }}</td>
+              <td class="mono">{{ r.phone }}</td><td class="mono">{{ r.parent_phone|default:"—" }}</td>
+              <td>{{ r.father_name|default:"—" }}</td>
+              <td class="mono">{{ r.father_phone|default:"—" }}</td>
+              <td class="mono">{{ r.mother_phone|default:"—" }}</td>
+              <td class="mono">{{ r.birth_date|jalali|default:"—" }}</td>
+              <td>{{ r.gender|gender_fa|default:"—" }}</td><td>{{ r.current_level|level_fa|default:"—" }}</td>
+              {% if has_class_field %}<td>{{ r.class_name|default:"—" }}</td>{% endif %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <form method="post" style="margin-top:20px;">
+      {% csrf_token %}
+      <input type="hidden" name="confirm_data" value='{{ confirm_data }}'>
+      <input type="hidden" name="class_course_map" value='{{ class_course_map }}'>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">تایید و ثبت {{ valid|length }} دانش‌آموز</button>
+        <a href="{% url 'students:import' %}" class="btn btn-ghost">انصراف</a>
+      </div>
+    </form>
+  {% else %}
+    <div class="empty-state"><p>هیچ ردیف معتبری برای ثبت پیدا نشد.</p></div>
+    <a href="{% url 'students:import' %}" class="btn btn-outline">بازگشت</a>
+  {% endif %}
+{% endblock %}

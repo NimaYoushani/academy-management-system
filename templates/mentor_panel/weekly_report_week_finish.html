@@ -1,0 +1,55 @@
+{% extends "mentor_panel/base_mentor.html" %}
+{% block title %}پایان نظرسنجی — {{ school_class.name }}{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// weekly report — هفته {{ week_index }} از {{ total_weeks }}</span>
+      <h1>{{ school_class.name }} — هفته {{ week_index }}</h1>
+      <p class="desc">بازه: {{ week_start|jalali:"Y/m/d" }} تا {{ week_end|jalali:"Y/m/d" }}</p>
+    </div>
+    <div class="page-head-actions">
+      <a href="{% url 'mentor_panel:weekly_report_weeks' school_class.pk %}" class="btn btn-outline btn-sm">لیست هفته‌ها</a>
+    </div>
+  </div>
+
+  {% if is_completed %}
+    <div class="alert-row info">
+      <span class="tag">اطلاع</span>
+      <span>این هفته قبلاً به عنوان تکمیل‌شده ثبت شده. اگر لازم است، هر گزارش را ویرایش کنید یا دوباره «پایان نظرسنجی» را بزنید.</span>
+    </div>
+  {% else %}
+    <div class="alert-row info">
+      <span class="tag">آماده</span>
+      <span>برای همه‌ی {{ students_total }} دانش‌آموز این هفته گزارش ثبت شده است. اگر همه چیز درست است، نظرسنجی را پایان دهید.</span>
+    </div>
+  {% endif %}
+
+  <div class="card section-gap">
+    <div class="card-title">خلاصه گزارش‌های این هفته</div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th class="gutter">#</th><th>دانش‌آموز</th><th>میانگین</th><th>توضیحات</th><th></th></tr></thead>
+        <tbody>
+          {% for r in reports %}
+            <tr>
+              <td class="gutter">{{ forloop.counter }}</td>
+              <td class="cell-primary">{{ r.student.full_name }}</td>
+              <td class="mono">{{ r.average_score|default:"—" }}</td>
+              <td class="cell-sub">{{ r.notes|default:"—"|truncatechars:60 }}</td>
+              <td><a href="?student={{ r.student.pk }}" class="btn btn-ghost btn-sm">ویرایش</a></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5"><div class="empty-state"><p>گزارشی ثبت نشده است.</p></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <form method="post" style="margin-top:18px;">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="finish">
+    <button type="submit" class="btn btn-primary">پایان نظرسنجی</button>
+  </form>
+{% endblock %}

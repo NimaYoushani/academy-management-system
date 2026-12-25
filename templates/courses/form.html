@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}{% if instance %}ویرایش دوره{% else %}دوره جدید{% endif %}{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// course management</span>
+      <h1>{% if instance %}ویرایش {{ instance.title }}{% else %}ایجاد دوره جدید{% endif %}</h1>
+    </div>
+    {% if instance %}
+      <div class="page-head-actions">
+        <a href="{% url 'audit:entity_history' 'courses' 'course' instance.pk %}" class="btn btn-ghost">تاریخچه تغییرات</a>
+        <form method="post" action="{% url 'courses:delete' instance.pk %}" data-confirm="این دوره حذف شود؟ اگر کلاسی به این دوره وصل باشد، حذف انجام نمی‌شود.">
+          {% csrf_token %}<button type="submit" class="btn btn-danger">حذف دوره</button>
+        </form>
+      </div>
+    {% endif %}
+  </div>
+
+  <form method="post" class="form-card">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="messages">{% for e in form.non_field_errors %}<div class="msg error">{{ e }}</div>{% endfor %}</div>
+    {% endif %}
+
+    <div class="form-section-title">اطلاعات دوره</div>
+    <div class="form-row single">
+      <div class="form-group">
+        <label class="form-label">عنوان دوره <span class="req">*</span></label>
+        {{ form.title }}
+      </div>
+    </div>
+    <div class="form-row single">
+      <div class="form-group">
+        <label class="form-label">توضیحات</label>
+        {{ form.description }}
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">دسته‌بندی</label>
+        {{ form.category }}
+      </div>
+      <div class="form-group">
+        <label class="form-label">سطح</label>
+        {{ form.level }}
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">تعداد جلسات</label>
+        {{ form.sessions_count }}
+      </div>
+      <div class="form-group">
+        <label class="form-label">مدت دوره (هفته)</label>
+        {{ form.duration_weeks }}
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">وضعیت</label>
+        {{ form.status }}
+      </div>
+    </div>
+
+    <div class="form-section-title">تنظیمات ارزیابی دوره (٪ — جمع باید ۱۰۰ باشد)</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">وزن امتحان</label>
+        {{ form.exam_weight }}
+      </div>
+      <div class="form-group">
+        <label class="form-label">وزن گزارش استاد</label>
+        {{ form.teacher_weight }}
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">وزن گزارش منتور</label>
+        {{ form.mentor_weight }}
+      </div>
+      <div class="form-group">
+        <label class="form-label">وزن حضور و غیاب</label>
+        {{ form.attendance_weight }}
+      </div>
+    </div>
+    <div class="form-help" style="margin-bottom:16px;">در صورت خالی گذاشتن، وزن‌های پیش‌فرض تنظیمات آموزشگاه استفاده می‌شود.</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">فرم ارزیابی استاد</label>
+        {{ form.teacher_eval_form }}
+      </div>
+      <div class="form-group">
+        <label class="form-label">فرم ارزیابی منتور</label>
+        {{ form.mentor_eval_form }}
+      </div>
+    </div>
+    <div class="form-help" style="margin-bottom:16px;">
+      فرم موردنظر را در فهرست نمی‌بینید؟ از <a href="{% url 'evaluations:form_list' %}" target="_blank">فرم‌های ارزیابی</a> یک فرم جدید بسازید.
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">{% if instance %}ذخیره تغییرات{% else %}ایجاد دوره{% endif %}</button>
+      <a href="{% url 'courses:list' %}" class="btn btn-ghost">انصراف</a>
+    </div>
+  </form>
+{% endblock %}

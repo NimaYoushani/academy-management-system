@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}جستجو{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// global search</span>
+      <h1>نتایج جستجو</h1>
+      {% if q %}
+        <p class="desc">{{ total }} نتیجه برای «{{ q }}» در دانش‌آموزان، کلاس‌ها، دوره‌ها، اساتید و منتورها</p>
+      {% else %}
+        <p class="desc">عبارتی را در نوار جستجوی بالا وارد کنید.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if q and total == 0 %}
+    <div class="card">
+      <div class="empty-state">نتیجه‌ای برای «{{ q }}» پیدا نشد.</div>
+    </div>
+  {% endif %}
+
+  {% if results.students %}
+    <div class="card section-gap">
+      <div class="card-title">
+        <span>دانش‌آموزان</span>
+        {% if counts.students > per_category %}
+          <a href="{% url 'students:list' %}?q={{ q|urlencode }}" class="btn btn-outline btn-sm">مشاهده همه ({{ counts.students }})</a>
+        {% endif %}
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>نام</th><th>شماره تماس</th><th>سطح</th></tr></thead>
+          <tbody>
+            {% for s in results.students %}
+              <tr>
+                <td class="cell-primary"><a href="{% url 'students:detail' s.pk %}">{{ s.first_name }} {{ s.last_name }}</a></td>
+                <td class="mono">{{ s.phone|default:"—" }}</td>
+                <td>{{ s.get_current_level_display }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% endif %}
+
+  {% if results.classes %}
+    <div class="card section-gap">
+      <div class="card-title">
+        <span>کلاس‌ها</span>
+        {% if counts.classes > per_category %}
+          <a href="{% url 'classes:list' %}?q={{ q|urlencode }}" class="btn btn-outline btn-sm">مشاهده همه ({{ counts.classes }})</a>
+        {% endif %}
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>نام کلاس</th><th>دوره</th><th>استاد</th></tr></thead>
+          <tbody>
+            {% for c in results.classes %}
+              <tr>
+                <td class="cell-primary"><a href="{% url 'classes:detail' c.pk %}">{{ c.name }}</a></td>
+                <td>{{ c.course.title|default:"—" }}</td>
+                <td>{{ c.teacher|default:"—" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% endif %}
+
+  {% if results.courses %}
+    <div class="card section-gap">
+      <div class="card-title">
+        <span>دوره‌ها</span>
+        {% if counts.courses > per_category %}
+          <a href="{% url 'courses:list' %}?q={{ q|urlencode }}" class="btn btn-outline btn-sm">مشاهده همه ({{ counts.courses }})</a>
+        {% endif %}
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>عنوان دوره</th><th>دسته‌بندی</th><th>وضعیت</th></tr></thead>
+          <tbody>
+            {% for course in results.courses %}
+              <tr>
+                <td class="cell-primary"><a href="{% url 'courses:edit' course.pk %}">{{ course.title }}</a></td>
+                <td>{{ course.category|default:"—" }}</td>
+                <td>{{ course.get_status_display }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% endif %}
+
+  {% if results.teachers %}
+    <div class="card section-gap">
+      <div class="card-title">
+        <span>اساتید</span>
+        {% if counts.teachers > per_category %}
+          <a href="{% url 'accounts:teacher_list' %}?q={{ q|urlencode }}" class="btn btn-outline btn-sm">مشاهده همه ({{ counts.teachers }})</a>
+        {% endif %}
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>نام</th><th>شماره تماس</th><th>تخصص</th></tr></thead>
+          <tbody>
+            {% for t in results.teachers %}
+              <tr>
+                <td class="cell-primary"><a href="{% url 'accounts:teacher_edit' t.pk %}">{{ t.user.display_name }}</a></td>
+                <td class="mono">{{ t.user.phone|default:"—" }}</td>
+                <td>{{ t.specialty|default:"—" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% endif %}
+
+  {% if results.mentors %}
+    <div class="card section-gap">
+      <div class="card-title">
+        <span>منتورها</span>
+        {% if counts.mentors > per_category %}
+          <a href="{% url 'accounts:mentor_list' %}?q={{ q|urlencode }}" class="btn btn-outline btn-sm">مشاهده همه ({{ counts.mentors }})</a>
+        {% endif %}
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>نام</th><th>شماره تماس</th><th>تخصص</th></tr></thead>
+          <tbody>
+            {% for m in results.mentors %}
+              <tr>
+                <td class="cell-primary"><a href="{% url 'accounts:mentor_edit' m.pk %}">{{ m.user.display_name }}</a></td>
+                <td class="mono">{{ m.user.phone|default:"—" }}</td>
+                <td>{{ m.specialty|default:"—" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "mentor_panel/base_mentor.html" %}
+{% block title %}کلاس‌های من{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// my classes</span>
+      <h1>کلاس‌های من</h1>
+      <p class="desc">کلاس‌هایی که مدیر به شما اختصاص داده است.</p>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th class="gutter">#</th><th>نام کلاس</th><th>دوره</th><th>استاد</th><th>دانش‌آموزان</th><th>زمان برگزاری</th><th>وضعیت</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for c in classes %}
+          <tr>
+            <td class="gutter">{{ forloop.counter }}</td>
+            <td><a href="{% url 'mentor_panel:class_detail' c.pk %}" class="cell-primary">{{ c.name }}</a></td>
+            <td>{{ c.course.title }}</td>
+            <td>{{ c.teacher|default:"—" }}</td>
+            <td class="mono">{{ c.student_count }} / {{ c.capacity }}</td>
+            <td>{{ c.schedule_summary|default:"—" }}</td>
+            <td>
+              {% if c.class_status == "active" %}<span class="badge badge-success">فعال</span>
+              {% elif c.class_status == "finished" %}<span class="badge badge-neutral">پایان یافته</span>
+              {% else %}<span class="badge badge-danger">لغو شده</span>{% endif %}
+            </td>
+            <td><a href="{% url 'mentor_panel:class_detail' c.pk %}" class="btn btn-ghost btn-sm">جزئیات</a></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="8"><div class="empty-state"><div class="glyph">[ ]</div><p>هنوز کلاسی به شما اختصاص داده نشده است.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

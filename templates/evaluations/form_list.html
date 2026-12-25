@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}فرم‌های ارزیابی{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// evaluation form builder</span>
+      <h1>فرم‌های ارزیابی</h1>
+      <p class="desc">فرم‌های گزارش هفتگی استاد/منتور و نظرسنجی‌ها را از همین‌جا بسازید و ویرایش کنید.</p>
+    </div>
+    <div class="page-head-actions">
+      <a href="{% url 'evaluations:form_create' %}" class="btn btn-primary">+ فرم جدید</a>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <form method="get">
+      <select name="form_for" class="form-input">
+        <option value="">همه انواع فرم</option>
+        {% for value, label in form_for_choices %}
+          <option value="{{ value }}" {% if form_for == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-outline btn-sm">اعمال فیلتر</button>
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th class="gutter">#</th><th>عنوان فرم</th><th>مربوط به</th><th>تعداد سوالات</th><th>وضعیت</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for f in forms %}
+          <tr>
+            <td class="gutter">{{ forloop.counter }}</td>
+            <td><a href="{% url 'evaluations:form_detail' f.pk %}" class="cell-primary">{{ f.title }}</a></td>
+            <td>{{ f.get_form_for_display }}</td>
+            <td class="mono">{{ f.question_count }}</td>
+            <td>
+              {% if f.is_active %}<span class="badge badge-success">فعال</span>
+              {% else %}<span class="badge badge-neutral">غیرفعال</span>{% endif %}
+            </td>
+            <td>
+              <div class="row-actions">
+                <a href="{% url 'evaluations:form_detail' f.pk %}" class="btn btn-ghost btn-sm">مدیریت سوالات</a>
+                <a href="{% url 'evaluations:form_edit' f.pk %}" class="btn btn-ghost btn-sm">ویرایش</a>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6"><div class="empty-state"><div class="glyph">[ ]</div><p>هنوز فرم ارزیابی‌ای ساخته نشده است.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

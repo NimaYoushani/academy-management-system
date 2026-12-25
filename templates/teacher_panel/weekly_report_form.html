@@ -1,0 +1,59 @@
+{% extends "teacher_panel/base_teacher.html" %}
+{% block title %}ثبت گزارش هفتگی{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// weekly report</span>
+      <h1>ثبت گزارش هفتگی — {{ student.full_name }}</h1>
+      <p class="desc">هر سوال بین ۰ تا ۱۰ امتیاز می‌گیرد؛ در صورت نداشتن نظر می‌توانید گزینه «نظری ندارم» را انتخاب کنید. میانگین بر اساس سوالاتی که امتیاز داده‌اید به‌صورت خودکار محاسبه می‌شود.</p>
+    </div>
+  </div>
+
+  <form method="post" class="form-card">
+    {% csrf_token %}
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">هفته (تاریخ شروع)</label>
+        {{ form.week_start }}
+      </div>
+    </div>
+
+    <div class="form-section-title">سوالات ارزیابی</div>
+    {% for question, field in form.question_fields %}
+      <div class="form-row single">
+        <div class="form-group">
+          <label class="form-label">{{ question.text }}</label>
+          <div class="score-picker">
+            {% for radio in field %}
+              <label class="{% if radio.data.value == 'na' %}score-pick-na{% endif %}">
+                {{ radio.tag }}
+                <span>{{ radio.choice_label }}</span>
+              </label>
+            {% endfor %}
+          </div>
+          {% if field.errors %}<div class="form-error">{{ field.errors.0 }}</div>{% endif %}
+        </div>
+      </div>
+    {% endfor %}
+
+    <div class="form-section-title">توضیح متنی / نکات مهم</div>
+    <div class="form-row single">
+      <div class="form-group">
+        {{ form.notes }}
+      </div>
+    </div>
+
+    <div class="form-section-title">پیشنهادات آموزشی</div>
+    <div class="form-row single">
+      <div class="form-group">
+        {{ form.suggestions }}
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">ثبت گزارش</button>
+      <a href="{% url 'teacher_panel:student_detail' student.pk %}" class="btn btn-ghost">انصراف</a>
+    </div>
+  </form>
+{% endblock %}

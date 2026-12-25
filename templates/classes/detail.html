@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}{{ school_class.name }}{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// class management</span>
+      <h1>{{ school_class.name }}</h1>
+      <p class="desc">{{ school_class.course.title }} · {{ school_class.teacher|default:"بدون استاد" }} · {{ school_class.mentor|default:"بدون منتور" }}</p>
+    </div>
+    <div class="page-head-actions">
+      <a href="{% url 'classes:mentor_weeks' school_class.pk %}" class="btn btn-outline">گزارش‌های هفتگی منتور</a>
+      <a href="{% url 'classes:edit' school_class.pk %}" class="btn btn-outline">ویرایش کلاس</a>
+      {% if school_class.class_status == "active" %}
+        <form method="post" action="{% url 'classes:set_status' school_class.pk 'finished' %}" data-confirm="این کلاس به‌عنوان پایان‌یافته علامت بخورد؟">
+          {% csrf_token %}<button class="btn btn-success">پایان کلاس</button>
+        </form>
+        <form method="post" action="{% url 'classes:set_status' school_class.pk 'canceled' %}" data-confirm="این کلاس لغو شود؟">
+          {% csrf_token %}<button class="btn btn-danger">لغو کلاس</button>
+        </form>
+      {% endif %}
+      <form method="post" action="{% url 'classes:delete' school_class.pk %}" data-confirm="این کلاس و تمام سوابق وابسته (ثبت‌نام‌ها، جلسات، حضور و غیاب، نمرات و گزارش‌ها) برای همیشه حذف می‌شود. ادامه می‌دهید؟">
+        {% csrf_token %}<button class="btn btn-danger">حذف کلاس</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="grid grid-3">
+    <div class="stat-card">
+      <div class="label">دانش‌آموزان</div>
+      <div class="value mono">{{ school_class.student_count }} / {{ school_class.capacity }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">برنامه‌ی هفتگی</div>
+      <div class="value mono" style="font-size:15px;">{{ school_class.schedule_summary|default:"—" }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">وضعیت</div>
+      <div class="value" style="font-size:16px;">
+        {% if school_class.class_status == "active" %}<span class="badge badge-success">فعال</span>
+        {% elif school_class.class_status == "finished" %}<span class="badge badge-neutral">پایان یافته</span>
+        {% else %}<span class="badge badge-danger">لغو شده</span>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="card section-gap">
+    <div class="card-title">لیست دانش‌آموزان کلاس</div>
+    <table class="data-table">
+      <thead><tr><th class="gutter">#</th><th>نام</th><th>شماره تماس</th><th>سطح</th><th></th></tr></thead>
+      <tbody>
+        {% for e in enrollments %}
+          <tr>
+            <td class="gutter">{{ forloop.counter }}</td>
+            <td><a href="{% url 'students:detail' e.student.pk %}" class="cell-primary">{{ e.student.full_name }}</a></td>
+            <td class="mono">{{ e.student.phone }}</td>
+            <td>{{ e.student.get_current_level_display|default:"—" }}</td>
+            <td><a href="{% url 'evaluations:report_card_detail' e.student.pk school_class.pk %}" class="btn btn-ghost btn-sm">کارنامه</a></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5"><div class="empty-state"><p>دانش‌آموزی به این کلاس اختصاص داده نشده است.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid grid-2 section-gap">
+    <div class="card">
+      <div class="card-title" style="display:flex; justify-content:space-between; align-items:center;">
+        <span>جلسات کلاس</span>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <form method="post" action="{% url 'classes:sync_sessions' school_class.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-ghost btn-sm" title="جلسات جاافتاده را طبق برنامه‌ی هفتگی فعلی کلاس اضافه می‌کند">همگام‌سازی جلسات</button>
+          </form>
+          <form method="post" action="{% url 'scheduling:session_makeup_create' school_class.pk %}" style="display:flex; gap:6px;">
+            {% csrf_token %}
+            <input type="date" name="date" class="form-input" style="width:150px;" required>
+            <button type="submit" class="btn btn-outline btn-sm">+ جلسه جبرانی</button>
+          </form>
+        </div>
+      </div>
+      <p class="form-help" style="margin:-4px 0 10px;">
+        جلسات طبق برنامه‌ی هفتگی کلاس به‌صورت خودکار ساخته شده‌اند؛ لازم نیست استاد/منتور جلسه‌ای بسازند —
+        فقط موضوع/تکلیف هر جلسه را (از پنل خودشان) تکمیل می‌کنند، یا شما از همین‌جا لغو/جابه‌جا می‌کنید.
+        <br>
+        {{ school_class.scheduled_sessions_count }} از {{ school_class.total_sessions_target }} جلسه ساخته شده
+        {% if school_class.extra_sessions %}(شامل {{ school_class.extra_sessions }} جلسه‌ی اضافه‌ی این کلاس){% endif %}.
+        اگر این کلاس در همین تعداد تمام نمی‌شود،
+        <a href="{% url 'classes:edit' school_class.pk %}#sessions">از ویرایش کلاس، جلسه اضافه کنید</a>.
+      </p>
+      <div style="display:flex; gap:6px; align-items:center; margin-bottom:12px;">
+        <span class="cell-sub">دسترسی حضور و غیاب:</span>
+        <form method="post" action="{% url 'scheduling:sessions_attendance_bulk_unlock' school_class.pk %}"
+              data-confirm="دسترسی ثبت حضور و غیاب تمام جلسات گذشته‌ی این کلاس یک‌جا باز شود؟">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-outline btn-sm">باز کردن همه‌ی جلسات گذشته</button>
+        </form>
+        <form method="post" action="{% url 'scheduling:sessions_attendance_bulk_lock' school_class.pk %}"
+              data-confirm="دسترسی حضور و غیاب بازشده‌ی تمام جلسات این کلاس دوباره قفل شود؟">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-ghost btn-sm">قفل کردن دوباره‌ی همه</button>
+        </form>
+      </div>
+      {% for s in sessions %}
+        <div class="alert-row session-row {% if s.is_canceled %}danger{% elif s.is_makeup %}info{% else %}{% endif %}" style="align-items:flex-start;">
+          <span class="tag mono">{{ s.date|jalali:"m/d" }} — {{ s.start_time|time:"H:i" }} تا {{ s.end_time|time:"H:i" }}</span>
+          <div style="flex:1; min-width:160px;">
+            {% if s.is_today %}<span class="badge badge-info">امروز</span>{% endif %}
+            {{ s.topic|default:"بدون موضوع ثبت‌شده" }}
+            {% if s.is_canceled %}<span class="badge badge-danger">لغو شده</span>{% endif %}
+            {% if s.is_makeup %}<span class="badge badge-info">جبرانی</span>{% endif %}
+            {% if s.rescheduled_to %}<div class="cell-sub">منتقل شد به {{ s.rescheduled_to.date|jalali }}</div>{% endif %}
+            {% if s.attendance_status == "past" %}
+              <div class="cell-sub">حضور و غیاب: <span class="badge badge-danger">بدون دسترسی — بازه گذشته</span></div>
+            {% elif s.attendance_status == "unlocked" %}
+              <div class="cell-sub">حضور و غیاب: <span class="badge badge-warn">بازشده توسط شما</span></div>
+            {% endif %}
+          </div>
+          {% if not s.is_canceled %}
+            <div class="row-actions">
+              <a href="{% url 'scheduling:session_edit' s.pk %}" class="btn btn-ghost btn-sm">ویرایش</a>
+              {% if s.attendance_status == "past" or s.attendance_status == "unlocked" %}
+                <form method="post" action="{% url 'scheduling:session_attendance_toggle_unlock' s.pk %}" data-confirm="{% if s.attendance_status == "unlocked" %}دسترسی حضور و غیاب این جلسه دوباره قفل شود؟{% else %}دسترسی ثبت/ویرایش حضور و غیاب این جلسه باز شود؟{% endif %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-ghost btn-sm">{% if s.attendance_status == "unlocked" %}قفل مجدد حضور{% else %}باز کردن دسترسی حضور{% endif %}</button>
+                </form>
+              {% endif %}
+              <form method="post" action="{% url 'scheduling:session_cancel' s.pk %}" data-confirm="این جلسه لغو شود؟">
+                {% csrf_token %}<button type="submit" class="btn btn-ghost btn-sm">لغو</button>
+              </form>
+              <details style="display:inline-block;">
+                <summary class="btn btn-ghost btn-sm" style="cursor:pointer; display:inline;">انتقال</summary>
+                <form method="post" action="{% url 'scheduling:session_reschedule' s.pk %}" class="session-transfer-form" style="display:flex; gap:4px; margin-top:4px;">
+                  {% csrf_token %}
+                  <input type="date" name="new_date" class="form-input" style="width:140px;" required>
+                  <button type="submit" class="btn btn-outline btn-sm">تایید</button>
+                </form>
+              </details>
+            </div>
+          {% endif %}
+        </div>
+      {% empty %}
+        <div class="empty-state"><p>جلسه‌ای برای این کلاس ثبت نشده است.</p></div>
+      {% endfor %}
+    </div>
+    <div class="card">
+      <div class="card-title" style="display:flex; justify-content:space-between; align-items:center;">
+        <span>امتحانات</span>
+        <a href="{% url 'evaluations:exam_create' school_class.pk %}" class="btn btn-primary btn-sm">+ امتحان جدید</a>
+      </div>
+      {% for exam in exams %}
+        <div class="alert-row">
+          <span class="tag">{{ exam.get_exam_type_display }}</span>
+          <span style="flex:1;">{{ exam.title }} — {{ exam.exam_date|jalali:"Y/m/d" }}</span>
+          <a href="{% url 'evaluations:grade_entry' exam.pk %}" class="btn btn-ghost btn-sm">ثبت نمره</a>
+        </div>
+      {% empty %}
+        <div class="empty-state"><p>امتحانی برای این کلاس تعریف نشده است.</p></div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card section-gap">
+    <div class="card-title">فایل‌های آموزشی</div>
+    {% for f in school_class.files.all %}
+      <div class="alert-row">
+        <span class="tag">{{ f.get_file_type_display }}</span>
+        <span style="flex:1;">{{ f.title }}</span>
+        {% if f.file %}<a href="{{ f.file.url }}" target="_blank" class="btn btn-ghost btn-sm">دانلود</a>
+        {% elif f.link %}<a href="{{ f.link }}" target="_blank" class="btn btn-ghost btn-sm">مشاهده لینک</a>{% endif %}
+      </div>
+    {% empty %}
+      <div class="empty-state"><p>هنوز فایلی توسط استاد اضافه نشده است.</p></div>
+    {% endfor %}
+  </div>
+{% endblock %}

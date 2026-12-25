@@ -1,0 +1,179 @@
+{% extends "mentor_panel/base_mentor.html" %}
+{% block title %}ثبت حضور و غیاب{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// attendance</span>
+      <h1>ثبت حضور و غیاب — {{ school_class.name }}</h1>
+      <p class="desc">جلسه تاریخ {{ session_date|jalali:"Y/m/d" }}{% if session_minutes %} — مدت جلسه {{ session_minutes }} دقیقه{% endif %}</p>
+    </div>
+  </div>
+
+  <form method="get" class="filter-bar">
+    <input type="date" name="date" class="form-input" value="{{ session_date|date:'Y-m-d' }}" style="width:180px;">
+    <button type="submit" class="btn btn-outline btn-sm">تغییر تاریخ</button>
+  </form>
+
+  {% if status == "no_session" %}
+    <div class="alert-row info section-gap">
+      <span class="tag">اطلاع</span>
+      <span>این کلاس در این تاریخ جلسه‌ای طبق برنامه‌ی هفتگی ندارد.</span>
+    </div>
+
+  {% else %}
+
+    {% if status == "canceled" %}
+      <div class="alert-row danger section-gap"><span class="tag">لغوشده</span><span>این جلسه لغو شده است.</span></div>
+    {% elif status == "holiday" %}
+      <div class="alert-row info section-gap"><span class="tag">تعطیل</span><span>این تاریخ تعطیل رسمی آموزشگاه است — نیازی به ثبت حضور و غیاب نیست.</span></div>
+    {% elif status == "moved" %}
+      <div class="alert-row warn section-gap">
+        <span class="tag">جابه‌جاشده</span>
+        <span>این جلسه به تاریخ {{ session.rescheduled_to.date|jalali:"Y/m/d" }} منتقل شده — حضور و غیاب را در آن تاریخ ثبت کنید.</span>
+      </div>
+    {% elif status == "no_time" %}
+      <div class="alert-row warn section-gap"><span class="tag">اطلاع</span><span>ساعت این کلاس هنوز توسط مدیر تنظیم نشده است.</span></div>
+    {% elif status == "future" %}
+      <div class="alert-row info section-gap">
+        <span class="tag">هنوز نرسیده</span>
+        <span>بازه‌ی ثبت این جلسه از ساعت {{ window_start|time:"H:i" }} باز می‌شود.</span>
+      </div>
+    {% elif status == "past" %}
+      <div class="alert-row danger section-gap">
+        <span class="tag">بسته‌شده</span>
+        <span>بازه‌ی ثبت این جلسه ساعت {{ window_end|time:"H:i" }} به پایان رسیده — امکان ثبت یا ویرایش وجود ندارد. اگر لازم دارید، از مدیر بخواهید دسترسی این جلسه را دوباره باز کند.</span>
+      </div>
+    {% elif status == "unlocked" %}
+      <div class="alert-row warn section-gap">
+        <span class="tag">بازشده توسط مدیر</span>
+        <span>بازه‌ی این جلسه گذشته بود ولی مدیر دوباره دسترسی ثبت/ویرایش را برایتان باز کرده است.</span>
+      </div>
+    {% elif status == "open" %}
+      <div class="alert-row success section-gap">
+        <span class="tag">باز</span>
+        <span>بازه‌ی ثبت این جلسه تا ساعت {{ window_end|time:"H:i" }} باز است.</span>
+      </div>
+    {% endif %}
+
+    {% if is_open %}
+      <form method="post" class="form-card" style="max-width:100%;">
+        {% csrf_token %}
+        <input type="hidden" name="date" value="{{ session_date|date:'Y-m-d' }}">
+        {{ formset.management_form }}
+    {% endif %}
+
+    <div class="table-wrap section-gap">
+      {% if is_open %}
+        <div style="margin-bottom:10px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <button type="button" id="mark-all-present-btn" class="btn btn-outline btn-sm">علامت زدن همه به‌عنوان حاضر</button>
+          <button type="submit" name="bulk_action" value="present_on_time" class="btn btn-ghost btn-sm"
+                  data-confirm="حضور همه‌ی {{ entries|length }} دانش‌آموز این جلسه «حاضر» ثبت می‌شود. استثناها را می‌توانید بعداً تک‌تک اصلاح کنید. ادامه می‌دهید؟">
+            ثبت سریع: همه حاضر بودند
+          </button>
+          <span class="form-help" style="margin:0;">دکمه‌ی اول فقط در همین صفحه علامت می‌زند (باید پایین فرم را هم ثبت کنید)؛ دکمه‌ی دوم بلافاصله ذخیره می‌کند.</span>
+        </div>
+      {% endif %}
+      <table class="data-table" id="attendance-table">
+        <thead>
+          <tr><th>دانش‌آموز</th><th>وضعیت</th><th>دقیقه</th></tr>
+        </thead>
+        <tbody>
+          {% for entry in entries %}
+            <tr data-row-student="{{ entry.student.pk }}">
+              <td class="cell-primary">
+                {{ entry.form.student_id }}
+                {{ entry.student.full_name }}
+              </td>
+              <td>
+                {% if is_open %}
+                  <div class="status-picker">
+                    {% for radio in entry.form.status %}
+                      <label class="status-pick-{{ radio.data.value }}">{{ radio.tag }} {{ radio.choice_label }}</label>
+                    {% endfor %}
+                  </div>
+                {% else %}
+                  {% if entry.record %}{{ entry.record.get_status_display }}{% else %}—{% endif %}
+                {% endif %}
+              </td>
+              <td>
+                {% if is_open %}
+                  <span class="minutes-box minutes-box-late" style="display:none;">
+                    {{ entry.form.late_minutes }} <span class="cell-sub">دقیقه تاخیر</span>
+                  </span>
+                  <span class="minutes-box minutes-box-early_leave" style="display:none;">
+                    {{ entry.form.early_leave_minutes }} <span class="cell-sub">دقیقه زودتر رفتن</span>
+                  </span>
+                {% else %}
+                  {% if entry.record.status == "late" and entry.record.late_minutes %}
+                    {{ entry.record.late_minutes }} دقیقه تاخیر
+                  {% elif entry.record.status == "early_leave" and entry.record.early_leave_minutes %}
+                    {{ entry.record.early_leave_minutes }} دقیقه زودتر رفتن
+                  {% else %}—{% endif %}
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="3"><div class="empty-state"><p>دانش‌آموزی در این کلاس ثبت نشده است.</p></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if is_open %}
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">ثبت وضعیت حضور و غیاب</button>
+          <a href="{% url 'mentor_panel:class_detail' school_class.pk %}" class="btn btn-ghost">بازگشت</a>
+        </div>
+      </form>
+    {% endif %}
+
+    {% if pending_sms %}
+      <form method="post" action="{% url 'mentor_panel:send_attendance_sms' school_class.pk %}" class="alert-row warn with-action section-gap">
+        {% csrf_token %}
+        <input type="hidden" name="date" value="{{ session_date|date:'Y-m-d' }}">
+        <span class="tag">پیامک</span>
+        <span>{{ pending_sms }} دانش‌آموز غایب/تاخیردار این جلسه هنوز پیامک نگرفته‌اند.</span>
+        <span class="msg-action"><button type="submit" class="btn btn-primary btn-sm">ارسال پیامک غیبت و تاخیر</button></span>
+      </form>
+    {% elif not sms_enabled and session.is_held %}
+      <p class="form-help section-gap">برای ارسال خودکار پیامک غیبت/تاخیر، سرویس پیامک را از تنظیمات آموزشگاه فعال کنید.</p>
+    {% endif %}
+  {% endif %}
+
+  <script>
+    (function () {
+      const table = document.getElementById('attendance-table');
+      if (!table) return;
+
+      const markAllBtn = document.getElementById('mark-all-present-btn');
+      if (markAllBtn) {
+        markAllBtn.addEventListener('click', function () {
+          table.querySelectorAll('input[type="radio"][value="present"]').forEach(function (radio) {
+            radio.checked = true;
+            radio.dispatchEvent(new Event('change', { bubbles: true }));
+          });
+        });
+      }
+
+      // نمایش/پنهان‌کردن باکس دقیقه‌ی هر ردیف بر اساس وضعیتِ انتخاب‌شده‌ی همان ردیف —
+      // فقط برای «تاخیر» باکس دقیقه‌ی تاخیر، و فقط برای «خروج زودهنگام» باکس آن یکی.
+      function syncRow(row) {
+        const checked = row.querySelector('input[type="radio"]:checked');
+        const value = checked ? checked.value : null;
+        row.querySelectorAll('.minutes-box').forEach(function (box) {
+          const show = (value === 'late' && box.classList.contains('minutes-box-late'))
+            || (value === 'early_leave' && box.classList.contains('minutes-box-early_leave'));
+          box.style.display = show ? '' : 'none';
+        });
+      }
+
+      table.querySelectorAll('tbody tr[data-row-student]').forEach(function (row) {
+        syncRow(row);
+        row.querySelectorAll('input[type="radio"]').forEach(function (radio) {
+          radio.addEventListener('change', function () { syncRow(row); });
+        });
+      });
+    })();
+  </script>
+{% endblock %}

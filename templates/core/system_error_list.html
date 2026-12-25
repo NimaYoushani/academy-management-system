@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}خطاهای سیستم{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// system errors</span>
+      <h1>خطاهای سیستم</h1>
+      <p class="desc">خطاهای پیش‌بینی‌نشده (۵۰۰) که به‌صورت خودکار ثبت می‌شوند.</p>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <form method="get">
+      <select name="status" class="form-input">
+        <option value="unresolved" {% if status == "unresolved" %}selected{% endif %}>بررسی‌نشده</option>
+        <option value="resolved" {% if status == "resolved" %}selected{% endif %}>بررسی‌شده</option>
+        <option value="all" {% if status == "all" %}selected{% endif %}>همه</option>
+      </select>
+      <button type="submit" class="btn btn-outline btn-sm">اعمال فیلتر</button>
+    </form>
+  </div>
+
+  <div class="card">
+    {% for e in page_obj %}
+      <div class="alert-row {% if e.level == 'critical' %}danger{% else %}warn{% endif %}" style="align-items:flex-start;">
+        <span class="tag">{{ e.get_level_display }}</span>
+        <div style="flex:1;">
+          <b>{{ e.message|truncatechars:200 }}</b>
+          <div class="cell-sub mono">{{ e.method }} {{ e.path }}</div>
+          {% if e.user %}<div class="cell-sub">کاربر: {{ e.user.username }}</div>{% endif %}
+          <div class="cell-sub mono">{{ e.created_at|jalali:"Y/m/d H:i" }}</div>
+          {% if e.traceback %}
+            <details style="margin-top:6px;">
+              <summary class="cell-sub" style="cursor:pointer;">مشاهده traceback</summary>
+              <pre class="mono" style="white-space:pre-wrap; font-size:11px; background:var(--surface-alt); padding:10px; border-radius:8px; margin-top:6px;">{{ e.traceback }}</pre>
+            </details>
+          {% endif %}
+        </div>
+        {% if not e.is_resolved %}
+          <form method="post" action="{% url 'audit:system_error_resolve' e.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-ghost btn-sm">بررسی شد</button>
+          </form>
+        {% else %}
+          <span class="badge badge-success">بررسی‌شده</span>
+        {% endif %}
+      </div>
+    {% empty %}
+      <div class="empty-state"><div class="glyph">[ ]</div><p>خطایی ثبت نشده است.</p></div>
+    {% endfor %}
+  </div>
+
+  {% if page_obj.paginator.num_pages > 1 %}
+    <div class="pagination">
+      {% for i in page_obj.paginator.page_range %}
+        <a href="?status={{ status }}&page={{ i }}" class="{% if page_obj.number == i %}current{% endif %}">{{ i }}</a>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endblock %}

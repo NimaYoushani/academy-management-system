@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}صندوق تایید (Draft){% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// draft &amp; approval</span>
+      <h1>صندوق تایید</h1>
+      <p class="desc">تمام ثبت‌های جدید ابتدا این‌جا در انتظار بررسی و تایید مدیر قرار می‌گیرند.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title" style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+      <span>دانش‌آموزان در انتظار تایید ({{ pending_students|length }})</span>
+      {% if pending_students %}
+        <form method="post" action="{% url 'core:draft_approve_all' 'students' %}"
+              data-confirm="همهٔ {{ pending_students|length }} دانش‌آموز در انتظار تایید، تایید شوند؟">
+          {% csrf_token %}
+          <button class="btn btn-success btn-sm">تایید همه</button>
+        </form>
+      {% endif %}
+    </div>
+    {% for s in pending_students %}
+      <div class="alert-row warn" style="align-items:flex-start;">
+        <span class="tag">پیش‌نویس</span>
+        <div style="flex:1;">
+          <b>{{ s.full_name }}</b> — {{ s.phone }} · ثبت‌شده در {{ s.created_at|jalali:"Y/m/d H:i" }}
+        </div>
+        <div class="row-actions">
+          <form method="post" action="{% url 'core:review_student' s.pk 'approve' %}">
+            {% csrf_token %}<button class="btn btn-success btn-sm">تایید</button>
+          </form>
+          <form method="post" action="{% url 'core:review_student' s.pk 'reject' %}" data-confirm="این درخواست رد شود؟">
+            {% csrf_token %}<button class="btn btn-danger btn-sm">رد</button>
+          </form>
+        </div>
+      </div>
+    {% empty %}
+      <div class="empty-state"><p>موردی در انتظار تایید نیست.</p></div>
+    {% endfor %}
+  </div>
+
+  <div class="card section-gap">
+    <div class="card-title" style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+      <span>کلاس‌های در انتظار تایید ({{ pending_classes|length }})</span>
+      {% if pending_classes %}
+        <form method="post" action="{% url 'core:draft_approve_all' 'classes' %}"
+              data-confirm="همهٔ {{ pending_classes|length }} کلاس در انتظار تایید، تایید شوند؟">
+          {% csrf_token %}
+          <button class="btn btn-success btn-sm">تایید همه</button>
+        </form>
+      {% endif %}
+    </div>
+    {% for c in pending_classes %}
+      <div class="alert-row warn" style="align-items:flex-start;">
+        <span class="tag">پیش‌نویس</span>
+        <div style="flex:1;">
+          <b>{{ c.name }}</b> — {{ c.course.title }} · {{ c.enrollments.count }} دانش‌آموز · ثبت‌شده در {{ c.created_at|jalali:"Y/m/d H:i" }}
+        </div>
+        <div class="row-actions">
+          <form method="post" action="{% url 'core:review_class' c.pk 'approve' %}">
+            {% csrf_token %}<button class="btn btn-success btn-sm">تایید</button>
+          </form>
+          <form method="post" action="{% url 'core:review_class' c.pk 'reject' %}" data-confirm="این درخواست رد شود؟">
+            {% csrf_token %}<button class="btn btn-danger btn-sm">رد</button>
+          </form>
+        </div>
+      </div>
+    {% empty %}
+      <div class="empty-state"><p>موردی در انتظار تایید نیست.</p></div>
+    {% endfor %}
+  </div>
+{% endblock %}

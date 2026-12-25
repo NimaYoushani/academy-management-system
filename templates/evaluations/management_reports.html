@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}گزارش‌های مدیریتی{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// management reports</span>
+      <h1>گزارش‌های مدیریتی</h1>
+      <p class="desc">عملکرد تحصیلی دانش‌آموزان بر اساس کلاس، دوره، استاد یا منتور — {{ rows|length }} ردیف.</p>
+      <p class="form-help">توجه: «بدون داده» یعنی هنوز هیچ نمره/گزارشی ثبت نشده و «ناقص» یعنی بخشی از داده‌ها (امتحان، گزارش استاد/منتور یا حضورغیاب) هنوز کامل نیست — این دو مورد را با «مردود» اشتباه نگیرید.</p>
+    </div>
+    <div class="page-head-actions">
+      <a href="{% url 'evaluations:management_reports_export' %}?{{ request.GET.urlencode }}" class="btn btn-primary">خروجی Excel</a>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <form method="get">
+      <input type="text" name="q" class="form-input" placeholder="جستجوی نام دانش‌آموز…" value="{{ filters.q }}" style="width:100%; max-width:180px;">
+      <select name="class" class="form-input">
+        <option value="">همه کلاس‌ها</option>
+        {% for c in classes %}<option value="{{ c.pk }}" {% if filters.class == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+      </select>
+      <select name="course" class="form-input">
+        <option value="">همه دوره‌ها</option>
+        {% for c in courses %}<option value="{{ c.pk }}" {% if filters.course == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.title }}</option>{% endfor %}
+      </select>
+      <select name="teacher" class="form-input">
+        <option value="">همه اساتید</option>
+        {% for t in teachers %}<option value="{{ t.pk }}" {% if filters.teacher == t.pk|stringformat:"s" %}selected{% endif %}>{{ t }}</option>{% endfor %}
+      </select>
+      <select name="mentor" class="form-input">
+        <option value="">همه منتورها</option>
+        {% for m in mentors %}<option value="{{ m.pk }}" {% if filters.mentor == m.pk|stringformat:"s" %}selected{% endif %}>{{ m }}</option>{% endfor %}
+      </select>
+      <select name="alert" class="form-input">
+        <option value="">همه وضعیت‌ها</option>
+        {% for value, label in alert_labels.items %}<option value="{{ value }}" {% if filters.alert == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <select name="attendance" class="form-input">
+        <option value="">حضور: همه</option>
+        <option value="below75" {% if filters.attendance == "below75" %}selected{% endif %}>کمتر از ۷۵٪</option>
+        <option value="below50" {% if filters.attendance == "below50" %}selected{% endif %}>کمتر از ۵۰٪</option>
+      </select>
+      <button type="submit" class="btn btn-outline btn-sm">اعمال فیلتر</button>
+      <a href="{% url 'evaluations:management_reports' %}" class="btn btn-ghost btn-sm">پاک کردن</a>
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>دانش‌آموز</th><th>کلاس</th><th>استاد</th><th>منتور</th><th>حضور</th><th>نمره نهایی</th><th>نتیجه</th><th>هشدار</th></tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+          <tr>
+            <td><a href="{% url 'students:detail' r.student.pk %}" class="cell-primary">{{ r.student.full_name }}</a></td>
+            <td>{{ r.school_class.name }}</td>
+            <td>{{ r.school_class.teacher|default:"—" }}</td>
+            <td>{{ r.school_class.mentor|default:"—" }}</td>
+            <td class="mono">{% if r.result.attendance_pct != None %}٪{{ r.result.attendance_pct|floatformat:0 }}{% else %}—{% endif %}</td>
+            <td class="mono">{% if r.result.has_data %}{{ r.result.final_score }}{% else %}—{% endif %}</td>
+            <td>
+              {% if not r.result.has_data %}<span class="badge badge-neutral">بدون داده</span>
+              {% elif not r.result.is_complete %}<span class="badge badge-neutral">ناقص</span>
+              {% elif r.result.is_passing %}<span class="badge badge-success">قبول</span>
+              {% else %}<span class="badge badge-danger">مردود</span>{% endif %}
+            </td>
+            <td>
+              {% if r.alert_status == "severe_decline" %}<span class="badge badge-danger">{{ r.alert_label }}</span>
+              {% elif r.alert_status == "mild_decline" %}<span class="badge badge-warn">{{ r.alert_label }}</span>
+              {% elif r.alert_status == "strong_growth" or r.alert_status == "mild_growth" %}<span class="badge badge-success">{{ r.alert_label }}</span>
+              {% else %}<span class="badge badge-neutral">{{ r.alert_label }}</span>{% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="8"><div class="empty-state"><div class="glyph">[ ]</div><p>موردی با این فیلترها یافت نشد.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

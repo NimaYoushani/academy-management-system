@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}دوره‌ها{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// course management</span>
+      <h1>دوره‌ها</h1>
+      <p class="desc">تعریف و مدیریت دوره‌های آموزشی و وزن‌های ارزیابی هر دوره.</p>
+    </div>
+    <div class="page-head-actions">
+      <a href="{% url 'courses:create' %}" class="btn btn-primary">+ دوره جدید</a>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <form method="get">
+      <input type="text" name="q" class="form-input" placeholder="جستجوی دوره…" value="{{ q }}" style="width:100%; max-width:240px;">
+      <select name="status" class="form-input">
+        <option value="">همه وضعیت‌ها</option>
+        <option value="active" {% if status == "active" %}selected{% endif %}>فعال</option>
+        <option value="inactive" {% if status == "inactive" %}selected{% endif %}>غیرفعال</option>
+      </select>
+      <button type="submit" class="btn btn-outline btn-sm">اعمال فیلتر</button>
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th class="gutter">#</th>
+          <th>عنوان دوره</th>
+          <th>دسته‌بندی</th>
+          <th>سطح</th>
+          <th>جلسات</th>
+          <th>مدت (هفته)</th>
+          <th>وضعیت</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for course in courses %}
+          <tr>
+            <td class="gutter">{{ forloop.counter }}</td>
+            <td><a href="{% url 'courses:edit' course.pk %}" class="cell-primary">{{ course.title }}</a></td>
+            <td>{{ course.category|default:"—" }}</td>
+            <td>{{ course.level|default:"—" }}</td>
+            <td class="mono">{{ course.sessions_count }}</td>
+            <td class="mono">{{ course.duration_weeks }}</td>
+            <td>
+              {% if course.status == "active" %}
+                <span class="badge badge-success">فعال</span>
+              {% else %}
+                <span class="badge badge-neutral">غیرفعال</span>
+              {% endif %}
+            </td>
+            <td>
+              <div class="row-actions">
+                <a href="{% url 'courses:edit' course.pk %}" class="btn btn-ghost btn-sm">ویرایش</a>
+                <form method="post" action="{% url 'courses:toggle' course.pk %}" data-confirm="وضعیت این دوره تغییر کند؟">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-ghost btn-sm">{% if course.status == "active" %}غیرفعال کردن{% else %}فعال کردن{% endif %}</button>
+                </form>
+                <form method="post" action="{% url 'courses:delete' course.pk %}" data-confirm="این دوره حذف شود؟ اگر کلاسی به این دوره وصل باشد، حذف انجام نمی‌شود.">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-ghost btn-sm" style="color:#99282c;">حذف</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="8"><div class="empty-state"><div class="glyph">[ ]</div><p>هنوز دوره‌ای تعریف نشده است.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

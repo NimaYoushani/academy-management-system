@@ -1,0 +1,107 @@
+{% extends "teacher_panel/base_teacher.html" %}
+{% block title %}{{ school_class.name }}{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// my classes</span>
+      <h1>{{ school_class.name }}</h1>
+      <p class="desc">{{ school_class.course.title }} · منتور: {{ school_class.mentor|default:"تعیین نشده" }}</p>
+    </div>
+    <div class="page-head-actions">
+      <a href="{% url 'teacher_panel:class_performance' school_class.pk %}" class="btn btn-outline">گزارش عملکرد کلاس</a>
+      <a href="{% url 'teacher_panel:file_list' school_class.pk %}" class="btn btn-outline">فایل‌های آموزشی</a>
+      {% if attendance_enabled %}
+        <a href="{% url 'teacher_panel:attendance_form' school_class.pk %}" class="btn btn-outline">ثبت حضور و غیاب امروز</a>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if not attendance_enabled %}
+    <div class="alert-row info" style="margin-bottom:16px;">
+      <span class="tag">اطلاع</span>
+      <span>بر اساس تنظیمات آموزشگاه، ثبت حضور و غیاب این کلاس بر عهده منتور است.</span>
+    </div>
+  {% endif %}
+
+  <div class="card">
+    <div class="card-title">دانش‌آموزان کلاس</div>
+    <table class="data-table">
+      <thead><tr><th class="gutter">#</th><th>نام</th><th>آخرین گزارش هفتگی</th><th></th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            <td class="gutter">{{ forloop.counter }}</td>
+            <td><a href="{% url 'teacher_panel:student_detail' row.student.pk %}" class="cell-primary">{{ row.student.full_name }}</a></td>
+            <td class="mono">{% if row.latest_report %}{{ row.latest_report.week_start|jalali:"Y/m/d" }} — {{ row.latest_report.average_score }}{% else %}—{% endif %}</td>
+            <td>
+              <div class="row-actions">
+                <a href="{% url 'teacher_panel:weekly_report_create' school_class.pk row.student.pk %}" class="btn btn-ghost btn-sm">ثبت گزارش</a>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4"><div class="empty-state"><p>دانش‌آموزی در این کلاس ثبت نشده است.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card section-gap">
+    <div class="card-title">جلسات و تکالیف</div>
+    <p class="form-help" style="margin:-4px 0 10px;">
+      جلسات طبق برنامه‌ی هفتگی کلاس از قبل توسط سیستم ساخته شده‌اند؛ کافیست موضوع، توضیحات و
+      تکلیف هر جلسه را با «ویرایش» تکمیل کنید.
+    </p>
+    {% for s in sessions %}
+      <div class="alert-row {% if s.is_held %}info{% else %}warn{% endif %}" style="align-items:flex-start;">
+        <span class="tag mono">{{ s.date|jalali:"m/d" }}</span>
+        <div style="flex:1;">
+          <b>{{ s.topic|default:"بدون موضوع" }}</b> — {% if s.is_canceled %}لغو شده{% elif s.is_held %}برگزار شده{% else %}ثبت نشده{% endif %}
+          {% if s.homework %}<div class="cell-sub">تکلیف: {{ s.homework }}</div>{% endif %}
+        </div>
+        <a href="{% url 'teacher_panel:session_form' school_class.pk %}?date={{ s.date|date:'Y-m-d' }}" class="btn btn-ghost btn-sm">ویرایش</a>
+      </div>
+    {% empty %}
+      <div class="empty-state"><p>این کلاس هنوز برنامه‌ی هفتگی یا تاریخ شروع مشخصی ندارد؛ جلسات پس از تنظیم آن‌ها توسط مدیر خودکار ساخته می‌شوند.</p></div>
+    {% endfor %}
+  </div>
+
+  <div class="card section-gap">
+    <div class="card-title">امتحانات و ثبت نمره</div>
+    {% for exam in exams %}
+      <div class="alert-row">
+        <span class="tag">{{ exam.get_exam_type_display }}</span>
+        <span style="flex:1;">{{ exam.title }}{% if exam.exam_date %} — {{ exam.exam_date|jalali:"Y/m/d" }}{% endif %}</span>
+        <a href="{% url 'teacher_panel:grade_entry' exam.pk %}" class="btn btn-ghost btn-sm">ثبت نمره</a>
+      </div>
+    {% empty %}
+      <div class="empty-state"><p>امتحانی برای این کلاس تعریف نشده است. تعریف امتحان بر عهده‌ی مدیر است.</p></div>
+    {% endfor %}
+  </div>
+
+  <div class="card section-gap">
+    <div class="card-title">ارتباط با منتور / مدیر</div>
+    <form method="post" style="margin-bottom:16px;">
+      {% csrf_token %}
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">گیرنده</label>{{ note_form.audience }}</div>
+        <div class="form-group"><label class="form-label">موضوع</label>{{ note_form.subject }}</div>
+      </div>
+      <div class="form-row single"><div class="form-group">{{ note_form.content }}</div></div>
+      <button type="submit" name="send_note" value="1" class="btn btn-primary btn-sm">ارسال پیام</button>
+    </form>
+    {% for n in notes %}
+      <div class="alert-row">
+        <span class="tag">{{ n.get_audience_display }}</span>
+        <div style="flex:1;">
+          <b>{{ n.author.display_name|default:n.author.username }}</b>{% if n.subject %} — {{ n.subject }}{% endif %}
+          <div class="cell-sub">{{ n.content }}</div>
+        </div>
+        <span class="cell-sub mono">{{ n.created_at|jalali:"m/d H:i" }}</span>
+      </div>
+    {% empty %}
+      <div class="empty-state"><p>هنوز پیامی رد و بدل نشده است.</p></div>
+    {% endfor %}
+  </div>
+{% endblock %}

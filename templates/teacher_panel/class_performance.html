@@ -1,0 +1,60 @@
+{% extends "teacher_panel/base_teacher.html" %}
+{% block title %}گزارش عملکرد — {{ school_class.name }}{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// class performance</span>
+      <h1>گزارش عملکرد کلاس — {{ school_class.name }}</h1>
+      <p class="desc">{{ total_students }} دانش‌آموز</p>
+    </div>
+  </div>
+
+  <div class="grid grid-2">
+    <div class="stat-card">
+      <div class="label">میانگین نمرات (از ۱۰۰)</div>
+      <div class="value mono">{{ avg_score|default:"—" }}</div>
+    </div>
+    <div class="stat-card info">
+      <div class="label">میانگین حضور</div>
+      <div class="value mono">{% if avg_attendance != None %}٪{{ avg_attendance }}{% else %}—{% endif %}</div>
+    </div>
+  </div>
+
+  <div class="grid grid-2 section-gap">
+    <div class="card">
+      <div class="card-title">دانش‌آموزان برتر</div>
+      {% for r in top_students %}
+        <div class="alert-row info">
+          <span class="tag mono">{{ forloop.counter }}</span>
+          <span style="flex:1;">{{ r.student.full_name }}</span>
+          <span class="mono">{{ r.result.final_score }}</span>
+        </div>
+      {% empty %}
+        <div class="empty-state"><p>هنوز داده‌ی کافی نیست.</p></div>
+      {% endfor %}
+    </div>
+    <div class="card">
+      <div class="card-title">دانش‌آموزان نیازمند توجه</div>
+      {% for r in weak_students %}
+        <div class="alert-row warn">
+          <span class="tag mono">{{ forloop.counter }}</span>
+          <span style="flex:1;">{{ r.student.full_name }}</span>
+          <span class="mono">{{ r.result.final_score }}</span>
+        </div>
+      {% empty %}
+        <div class="empty-state"><p>هنوز داده‌ی کافی نیست.</p></div>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% if no_data_students %}
+    <div class="card section-gap">
+      <div class="card-title">بدون داده کافی</div>
+      <p class="form-help">این دانش‌آموزان هنوز نمره امتحان، گزارش هفتگی یا حضورغیاب کافی برای محاسبه ندارند:</p>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;">
+        {% for s in no_data_students %}<span class="badge badge-neutral">{{ s.full_name }}</span>{% endfor %}
+      </div>
+    </div>
+  {% endif %}
+{% endblock %}

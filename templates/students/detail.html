@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+{% block title %}{{ student.full_name }}{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div class="profile-header" style="margin-bottom:0;">
+      <div class="avatar-circle">{{ student.first_name|slice:":1" }}</div>
+      <div>
+        <h1>{{ student.full_name }}</h1>
+        <div class="meta">
+          {{ student.phone }} ·
+          {% if current_class %}{{ current_class.name }}{% else %}بدون کلاس فعال{% endif %} ·
+          {% if student.is_active %}<span class="badge badge-success">فعال</span>{% else %}<span class="badge badge-neutral">غیرفعال</span>{% endif %}
+          {% if alert_status == "severe_decline" %}<span class="badge badge-danger">{{ alert_label }}</span>
+          {% elif alert_status == "mild_decline" %}<span class="badge badge-warn">{{ alert_label }}</span>
+          {% elif alert_status == "strong_growth" %}<span class="badge badge-info">{{ alert_label }}</span>
+          {% elif alert_status == "mild_growth" %}<span class="badge badge-success">{{ alert_label }}</span>{% endif %}
+        </div>
+      </div>
+    </div>
+    <div class="page-head-actions">
+      <a href="{% url 'audit:entity_history' 'students' 'student' student.pk %}" class="btn btn-ghost">تاریخچه تغییرات</a>
+      <a href="{% url 'students:edit' student.pk %}" class="btn btn-outline">ویرایش اطلاعات</a>
+      <form method="post" action="{% url 'students:delete' student.pk %}" data-confirm="این دانش‌آموز و تمام سوابق او (ثبت‌نام‌ها، حضور و غیاب، نمرات و گزارش‌ها) برای همیشه حذف می‌شود. ادامه می‌دهید؟">
+        {% csrf_token %}<button type="submit" class="btn btn-danger">حذف</button>
+      </form>
+    </div>
+  </div>
+
+  <div data-tabs>
+    <div class="tabs">
+      <a href="#" class="tab-link active" data-target="main">اطلاعات اصلی</a>
+      <a href="#" class="tab-link" data-target="academic">بخش آموزشی</a>
+      <a href="#" class="tab-link" data-target="timeline">تایم‌لاین</a>
+    </div>
+
+    <div class="tab-panel active" data-panel="main">
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-title">اطلاعات شخصی</div>
+          <table class="data-table">
+            <tr><td class="cell-sub">شماره تماس والدین</td><td>{{ student.parent_phone|default:"—" }}</td></tr>
+            <tr><td class="cell-sub">نام پدر</td><td>{{ student.father_name|default:"—" }}</td></tr>
+            <tr><td class="cell-sub">شماره تماس پدر</td><td>{{ student.father_phone|default:"—" }}</td></tr>
+            <tr><td class="cell-sub">شماره تماس مادر</td><td>{{ student.mother_phone|default:"—" }}</td></tr>
+            <tr><td class="cell-sub">تاریخ تولد</td><td>{{ student.birth_date|jalali|default:"—" }}</td></tr>
+            <tr><td class="cell-sub">جنسیت</td><td>{{ student.get_gender_display|default:"—" }}</td></tr>
+            <tr><td class="cell-sub">آدرس</td><td>{{ student.address|default:"—" }}</td></tr>
+            <tr><td class="cell-sub">سطح فعلی</td><td>{{ student.get_current_level_display|default:"—" }}</td></tr>
+          </table>
+        </div>
+        <div class="card">
+          <div class="card-title">اطلاعات آموزشی</div>
+          <table class="data-table">
+            <tr><td class="cell-sub">سابقه برنامه‌نویسی</td><td>{{ student.programming_background|default:"—" }}</td></tr>
+            <tr><td class="cell-sub">هدف یادگیری</td><td>{{ student.learning_goal|default:"—" }}</td></tr>
+            <tr><td class="cell-sub">توضیحات</td><td>{{ student.description|default:"—" }}</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-panel" data-panel="academic">
+      <div class="card">
+        <div class="card-title">حضور و غیاب</div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>کلاس</th><th>جلسات برگزارشده</th><th>حاضر</th><th>غایب</th><th>موجه</th>
+                <th>تاخیر</th><th>خروج زودهنگام</th><th>بدون ثبت</th><th>درصد حضور</th><th>مجموع ساعت حضور</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for s in attendance_summaries %}
+                <tr>
+                  <td class="cell-primary">{{ s.school_class.name }}</td>
+                  <td class="mono">{{ s.sessions_held }}</td>
+                  <td class="mono">{{ s.present }}</td>
+                  <td class="mono">{{ s.absent }}</td>
+                  <td class="mono">{{ s.excused }}</td>
+                  <td class="mono">{{ s.late }}</td>
+                  <td class="mono">{{ s.early_leave }}</td>
+                  <td class="mono cell-sub">{{ s.no_record_count }}</td>
+                  <td>
+                    {% if s.attendance_rate is not None %}
+                      <span class="badge {% if s.attendance_rate >= 80 %}badge-success{% elif s.attendance_rate >= 50 %}badge-warn{% else %}badge-danger{% endif %}">{{ s.attendance_rate }}٪</span>
+                    {% else %}—{% endif %}
+                  </td>
+                  <td class="mono">{{ s.total_hours }} ساعت</td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="10"><div class="empty-state"><p>این دانش‌آموز در هیچ کلاسی ثبت‌نام تاییدشده ندارد.</p></div></td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {% if mentor_chart or teacher_chart %}
+        <div class="grid grid-2 section-gap">
+          {% if mentor_chart %}
+            <div class="card">
+              <div class="card-title">روند نمرات هفتگی منتور</div>
+              <svg viewBox="0 0 {{ mentor_chart.width }} {{ mentor_chart.height }}" class="progress-chart">
+                <path d="{{ mentor_chart.path }}" fill="none" stroke="var(--accent)" stroke-width="2"/>
+                {% for d in mentor_chart.dots %}
+                  <circle cx="{{ d.x }}" cy="{{ d.y }}" r="3" fill="var(--accent)"><title>{{ d.label }} — {{ d.value }}</title></circle>
+                {% endfor %}
+              </svg>
+              <div class="cell-sub" style="display:flex; justify-content:space-between;">
+                <span>{{ mentor_chart.first_label }}</span><span>{{ mentor_chart.last_label }}</span>
+              </div>
+            </div>
+          {% endif %}
+          {% if teacher_chart %}
+            <div class="card">
+              <div class="card-title">روند نمرات هفتگی استاد</div>
+              <svg viewBox="0 0 {{ teacher_chart.width }} {{ teacher_chart.height }}" class="progress-chart">
+                <path d="{{ teacher_chart.path }}" fill="none" stroke="var(--accent)" stroke-width="2"/>
+                {% for d in teacher_chart.dots %}
+                  <circle cx="{{ d.x }}" cy="{{ d.y }}" r="3" fill="var(--accent)"><title>{{ d.label }} — {{ d.value }}</title></circle>
+                {% endfor %}
+              </svg>
+              <div class="cell-sub" style="display:flex; justify-content:space-between;">
+                <span>{{ teacher_chart.first_label }}</span><span>{{ teacher_chart.last_label }}</span>
+              </div>
+            </div>
+          {% endif %}
+        </div>
+      {% endif %}
+
+      {% include "students/_skills_section.html" with title="مهارت‌های ثبت‌شده توسط منتور" skills=mentor_skills %}
+      {% include "students/_skills_section.html" with title="مهارت‌های ثبت‌شده توسط استاد" skills=teacher_skills %}
+
+      <div class="card section-gap">
+        <div class="card-title">نمرات امتحانات</div>
+        <table class="data-table">
+          <thead><tr><th>امتحان</th><th>نمره</th><th>تاریخ</th></tr></thead>
+          <tbody>
+            {% for g in grades %}
+              <tr><td>{{ g.exam.title }}</td><td class="mono">{{ g.score }} / {{ g.exam.max_score }}</td><td class="mono">{{ g.exam.exam_date|jalali:"Y/m/d" }}</td></tr>
+            {% empty %}
+              <tr><td colspan="3"><div class="empty-state"><p>نمره‌ای ثبت نشده است.</p></div></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="grid grid-2 section-gap">
+        <div class="card">
+          <div class="card-title">یادداشت‌های هفتگی استاد</div>
+          {% for r in teacher_reports %}
+            <div class="alert-row info" style="align-items:flex-start;">
+              <span class="tag mono">{{ r.week_start|jalali:"m/d" }}</span>
+              <div>
+                <span>میانگین: {{ r.average_score|default:"—" }}</span>
+                {% if r.notes %}<div class="cell-sub">{{ r.notes }}</div>{% endif %}
+              </div>
+            </div>
+          {% empty %}
+            <div class="empty-state"><p>گزارشی ثبت نشده است.</p></div>
+          {% endfor %}
+        </div>
+        <div class="card">
+          <div class="card-title">یادداشت‌های هفتگی منتور</div>
+          {% for r in mentor_reports %}
+            <div class="alert-row info" style="align-items:flex-start;">
+              <span class="tag mono">{{ r.week_start|jalali:"m/d" }}</span>
+              <div>
+                <span>میانگین: {{ r.average_score|default:"—" }}</span>
+                {% if r.notes %}<div class="cell-sub">{{ r.notes }}</div>{% endif %}
+              </div>
+            </div>
+          {% empty %}
+            <div class="empty-state"><p>گزارشی ثبت نشده است.</p></div>
+          {% endfor %}
+        </div>
+      </div>
+      {% if issues %}
+        <div class="card section-gap">
+          <div class="card-title">مشکلات ثبت‌شده</div>
+          {% for issue in issues %}
+            <div class="alert-row {% if issue.severity == 'high' %}danger{% elif issue.severity == 'medium' %}warn{% else %}info{% endif %}">
+              <span class="tag">{{ issue.get_severity_display }}</span>
+              <span>{{ issue.get_issue_type_display }} — {{ issue.description }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="tab-panel" data-panel="timeline">
+      <div class="card">
+        <div class="card-title">تایم‌لاین دانش‌آموز</div>
+        <div class="timeline">
+          {% for event in timeline %}
+            <div class="timeline-item">
+              <div class="t">{{ event.event_date|jalali:"Y/m/d H:i" }}</div>
+              <div class="title">{{ event.title }}</div>
+              {% if event.description %}<div class="cell-sub">{{ event.description }}</div>{% endif %}
+            </div>
+          {% empty %}
+            <div class="empty-state"><p>هنوز رویدادی برای این دانش‌آموز ثبت نشده است.</p></div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

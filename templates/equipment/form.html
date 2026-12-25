@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{% if instance %}ویرایش تجهیز{% else %}تجهیز جدید{% endif %}{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// equipment</span>
+      <h1>{% if instance %}ویرایش {{ instance.name }}{% else %}ثبت تجهیز جدید{% endif %}</h1>
+    </div>
+  </div>
+
+  <form method="post" class="form-card">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="messages">{% for e in form.non_field_errors %}<div class="msg error">{{ e }}</div>{% endfor %}</div>
+    {% endif %}
+
+    <div class="form-row single">
+      <div class="form-group"><label class="form-label">نام تجهیز <span class="req">*</span></label>{{ form.name }}</div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">دسته‌بندی</label>{{ form.category }}</div>
+      <div class="form-group"><label class="form-label">وضعیت</label>{{ form.status }}</div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">تعداد کل</label>{{ form.total_count }}</div>
+      <div class="form-group"><label class="form-label">تعداد موجود</label>{{ form.available_count }}</div>
+    </div>
+    <div class="form-row single">
+      <div class="form-group"><label class="form-label">توضیحات</label>{{ form.description }}</div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">{% if instance %}ذخیره تغییرات{% else %}ثبت تجهیز{% endif %}</button>
+      <a href="{% url 'equipment:list' %}" class="btn btn-ghost">انصراف</a>
+    </div>
+  </form>
+{% endblock %}

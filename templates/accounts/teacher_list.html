@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}اساتید{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// people</span>
+      <h1>اساتید</h1>
+      <p class="desc">مدیریت حساب‌های کاربری اساتید و اختصاص کلاس.</p>
+    </div>
+    <div class="page-head-actions">
+      <a href="{% url 'accounts:teacher_create' %}" class="btn btn-primary">+ ثبت استاد جدید</a>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <form method="get">
+      <input type="text" name="q" class="form-input" placeholder="جستجو بر اساس نام یا تخصص…" value="{{ q }}" style="width:100%; max-width:260px;">
+      <button type="submit" class="btn btn-outline btn-sm">جستجو</button>
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th class="gutter">#</th><th>نام</th><th>شماره تماس</th><th>تخصص</th><th>کلاس‌ها</th><th>وضعیت</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for t in teachers %}
+          <tr>
+            <td class="gutter">{{ forloop.counter }}</td>
+            <td class="cell-primary">{{ t.user.display_name }}</td>
+            <td class="mono">{{ t.user.phone }}</td>
+            <td>{{ t.specialty|default:"—" }}</td>
+            <td class="mono">{{ t.classes.count }}</td>
+            <td>{% if t.is_active %}<span class="badge badge-success">فعال</span>{% else %}<span class="badge badge-neutral">غیرفعال</span>{% endif %}</td>
+            <td>
+              <div class="row-actions">
+                <a href="{% url 'accounts:teacher_edit' t.pk %}" class="btn btn-ghost btn-sm">ویرایش</a>
+                <form method="post" action="{% url 'accounts:teacher_toggle' t.pk %}" data-confirm="وضعیت این استاد تغییر کند؟">
+                  {% csrf_token %}
+                  <button class="btn btn-ghost btn-sm">{% if t.is_active %}غیرفعال کردن{% else %}فعال کردن{% endif %}</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7"><div class="empty-state"><div class="glyph">[ ]</div><p>هنوز استادی ثبت نشده است.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends "mentor_panel/base_mentor.html" %}
+{% block title %}تجهیزات{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// equipment</span>
+      <h1>مدیریت تجهیزات کلاس</h1>
+      <p class="desc">درخواست تجهیزات جدید، مشاهده تجهیزات دریافتی و ثبت بازگشت به انبار.</p>
+    </div>
+  </div>
+
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-title">درخواست تجهیزات جدید</div>
+      <form method="post">
+        {% csrf_token %}
+        <div class="form-row single">
+          <div class="form-group">
+            <label class="form-label">کلاس</label>
+            <select name="school_class" class="form-input" required>
+              {% for c in classes %}<option value="{{ c.pk }}">{{ c.name }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">وسیله</label>{{ request_form.equipment }}</div>
+          <div class="form-group"><label class="form-label">تعداد</label>{{ request_form.quantity }}</div>
+        </div>
+        <div class="form-row single">
+          <div class="form-group"><label class="form-label">توضیحات</label>{{ request_form.description }}</div>
+        </div>
+        <button type="submit" name="submit_request" class="btn btn-primary btn-sm">ثبت درخواست</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-title">ثبت بازگشت تجهیزات</div>
+      <form method="post">
+        {% csrf_token %}
+        <div class="form-row single">
+          <div class="form-group">
+            <label class="form-label">کلاس</label>
+            <select name="school_class" class="form-input" required>
+              {% for c in classes %}<option value="{{ c.pk }}">{{ c.name }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">وسیله</label>{{ return_form.equipment }}</div>
+          <div class="form-group"><label class="form-label">تعداد برگشتی</label>{{ return_form.quantity }}</div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">وضعیت وسیله</label>{{ return_form.condition }}</div>
+        </div>
+        <div class="form-row single">
+          <div class="form-group"><label class="form-label">توضیحات</label>{{ return_form.description }}</div>
+        </div>
+        <button type="submit" name="submit_return" class="btn btn-outline btn-sm">ثبت بازگشت</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="grid grid-2 section-gap">
+    <div class="card">
+      <div class="card-title">درخواست‌های من</div>
+      {% for r in my_requests %}
+        <div class="alert-row {% if r.status == 'pending' %}warn{% elif r.status == 'approved' %}info{% else %}danger{% endif %}">
+          <span class="tag">
+            {% if r.status == 'pending' %}در انتظار{% elif r.status == 'approved' %}تاییدشده{% else %}رد شده{% endif %}
+          </span>
+          <span>{{ r.equipment }} × {{ r.quantity }} — {{ r.school_class }}</span>
+        </div>
+      {% empty %}
+        <div class="empty-state"><p>درخواستی ثبت نکرده‌اید.</p></div>
+      {% endfor %}
+    </div>
+
+    <div class="card">
+      <div class="card-title">تجهیزات دریافت‌شده</div>
+      {% for log in received %}
+        <div class="alert-row info">
+          <span class="tag mono">{{ log.created_at|jalali:"m/d" }}</span>
+          <span>{{ log.equipment }} × {{ log.quantity }} — {{ log.school_class }}</span>
+        </div>
+      {% empty %}
+        <div class="empty-state"><p>هنوز تجهیزاتی دریافت نکرده‌اید.</p></div>
+      {% endfor %}
+    </div>
+  </div>
+{% endblock %}

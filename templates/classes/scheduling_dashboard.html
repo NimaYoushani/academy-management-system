@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}داشبورد زمان‌بندی{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// scheduling dashboard</span>
+      <h1>داشبورد زمان‌بندی</h1>
+    </div>
+    <div class="page-head-actions">
+      <a href="{% url 'scheduling:calendar' %}" class="btn btn-outline">تقویم آموزشی</a>
+      <a href="{% url 'scheduling:holiday_list' %}" class="btn btn-outline">تعطیلات</a>
+    </div>
+  </div>
+
+  <div class="grid grid-4">
+    <div class="stat-card"><div class="label">کلاس‌های امروز</div><div class="value mono">{{ today_sessions|length }}</div></div>
+    <div class="stat-card"><div class="label">کلاس‌های فردا</div><div class="value mono">{{ tomorrow_sessions|length }}</div></div>
+    <div class="stat-card {% if conflicted %}danger{% endif %}"><div class="label">تداخل زمانی</div><div class="value mono">{{ conflicted|length }}</div></div>
+    <div class="stat-card"><div class="label">تکمیل ظرفیت</div><div class="value mono">{{ full_classes|length }}</div></div>
+  </div>
+  <div class="grid grid-4 section-gap">
+    <div class="stat-card {% if no_teacher %}danger{% endif %}"><div class="label">بدون استاد</div><div class="value mono">{{ no_teacher|length }}</div></div>
+    <div class="stat-card {% if no_mentor %}danger{% endif %}"><div class="label">بدون منتور</div><div class="value mono">{{ no_mentor|length }}</div></div>
+    <div class="stat-card"><div class="label">جلسات لغوشده این هفته</div><div class="value mono">{{ canceled_this_week|length }}</div></div>
+    <div class="stat-card info"><div class="label">جلسات جبرانی این هفته</div><div class="value mono">{{ makeup_this_week|length }}</div></div>
+  </div>
+
+  {% if conflicted %}
+    <div class="card section-gap">
+      <div class="card-title">کلاس‌های دارای تداخل زمانی</div>
+      {% for c in conflicted %}
+        <div class="alert-row danger">
+          <span class="tag">{{ c.role }}</span>
+          <span>«{{ c.class_a.name }}» و «{{ c.class_b.name }}» هم‌زمان هستند</span>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="grid grid-2 section-gap">
+    <div class="card">
+      <div class="card-title">کلاس‌های بدون استاد</div>
+      {% for c in no_teacher %}
+        <div class="alert-row warn"><span style="flex:1;">{{ c.name }}</span><a href="{% url 'classes:edit' c.pk %}" class="btn btn-ghost btn-sm">تخصیص</a></div>
+      {% empty %}<div class="empty-state"><p>موردی نیست.</p></div>{% endfor %}
+    </div>
+    <div class="card">
+      <div class="card-title">کلاس‌های بدون منتور</div>
+      {% for c in no_mentor %}
+        <div class="alert-row warn"><span style="flex:1;">{{ c.name }}</span><a href="{% url 'classes:edit' c.pk %}" class="btn btn-ghost btn-sm">تخصیص</a></div>
+      {% empty %}<div class="empty-state"><p>موردی نیست.</p></div>{% endfor %}
+    </div>
+  </div>
+{% endblock %}

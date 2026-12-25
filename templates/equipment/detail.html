@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}{{ item.name }}{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// equipment</span>
+      <h1>{{ item.name }}</h1>
+      <p class="desc">
+        {{ item.category|default:"بدون دسته‌بندی" }} ·
+        موجود {{ item.available_count }} از {{ item.total_count }} ·
+        {% if item.status == "available" %}<span class="badge badge-success">موجود</span>
+        {% elif item.status == "out" %}<span class="badge badge-neutral">خارج شده</span>
+        {% else %}<span class="badge badge-danger">خراب</span>{% endif %}
+      </p>
+    </div>
+    <div class="page-head-actions">
+      <a href="{% url 'equipment:edit' item.pk %}" class="btn btn-outline">ویرایش</a>
+    </div>
+  </div>
+
+  {% if item.description %}<p class="form-help" style="margin-bottom:16px;">{{ item.description }}</p>{% endif %}
+
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-title">ثبت خروج / بازگشت</div>
+      <form method="post" action="{% url 'equipment:check_out' item.pk %}" style="margin-bottom:12px;">
+        {% csrf_token %}
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">کلاس</label>{{ action_form.school_class }}</div>
+          <div class="form-group"><label class="form-label">تعداد</label>{{ action_form.quantity }}</div>
+        </div>
+        <div class="form-row single"><div class="form-group">{{ action_form.note }}</div></div>
+        <button type="submit" class="btn btn-outline btn-sm">ثبت خروج مستقیم</button>
+      </form>
+      <form method="post" action="{% url 'equipment:return' item.pk %}">
+        {% csrf_token %}
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">کلاس</label>{{ action_form.school_class }}</div>
+          <div class="form-group"><label class="form-label">تعداد</label>{{ action_form.quantity }}</div>
+        </div>
+        <div class="form-row single"><div class="form-group">{{ action_form.note }}</div></div>
+        <button type="submit" class="btn btn-success btn-sm">ثبت بازگشت</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-title">خرابی / تعمیر</div>
+      <form method="post" action="{% url 'equipment:mark_broken' item.pk %}" style="margin-bottom:12px;">
+        {% csrf_token %}
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">تعداد</label>{{ action_form.quantity }}</div>
+        </div>
+        <div class="form-row single"><div class="form-group">{{ action_form.note }}</div></div>
+        <button type="submit" class="btn btn-danger btn-sm">اعلام خرابی</button>
+      </form>
+      <form method="post" action="{% url 'equipment:mark_repaired' item.pk %}">
+        {% csrf_token %}
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">تعداد</label>{{ action_form.quantity }}</div>
+        </div>
+        <div class="form-row single"><div class="form-group">{{ action_form.note }}</div></div>
+        <button type="submit" class="btn btn-success btn-sm">ثبت تعمیر</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="card section-gap">
+    <div class="card-title">تاریخچه</div>
+    {% for log in logs %}
+      <div class="alert-row {% if log.action == 'broken' %}danger{% elif log.action == 'return' or log.action == 'repaired' %}info{% else %}warn{% endif %}">
+        <span class="tag">{{ log.get_action_display }}</span>
+        <span style="flex:1;">
+          {{ log.quantity }} عدد
+          {% if log.school_class %} — کلاس {{ log.school_class }}{% endif %}
+          {% if log.condition_note %} — {{ log.condition_note }}{% endif %}
+          {% if log.performed_by %} — توسط {{ log.performed_by.username }}{% endif %}
+        </span>
+        <span class="cell-sub mono">{{ log.created_at|jalali:"Y/m/d H:i" }}</span>
+      </div>
+    {% empty %}
+      <div class="empty-state"><p>هنوز تاریخچه‌ای ثبت نشده است.</p></div>
+    {% endfor %}
+  </div>
+
+  {% if requests %}
+    <div class="card section-gap">
+      <div class="card-title">درخواست‌های مرتبط</div>
+      {% for r in requests %}
+        <div class="alert-row">
+          <span class="tag">{{ r.get_status_display }}</span>
+          <span style="flex:1;">{{ r.quantity }} عدد — کلاس {{ r.school_class }} — {{ r.requested_by|default:"—" }}</span>
+          <span class="cell-sub mono">{{ r.created_at|jalali:"Y/m/d" }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endblock %}

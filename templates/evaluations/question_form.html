@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{% if question %}ویرایش سوال{% else %}افزودن سوال{% endif %}{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// {{ eval_form.title }}</span>
+      <h1>{% if question %}ویرایش سوال{% else %}افزودن سوال جدید{% endif %}</h1>
+    </div>
+  </div>
+
+  <form method="post" class="form-card">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="messages">{% for e in form.non_field_errors %}<div class="msg error">{{ e }}</div>{% endfor %}</div>
+    {% endif %}
+
+    <div class="form-row single">
+      <div class="form-group">
+        <label class="form-label">متن سوال <span class="req">*</span></label>
+        {{ form.text }}
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">نوع سوال</label>
+        {{ form.question_type }}
+      </div>
+      <div class="form-group">
+        <label class="form-label">{{ form.fields.skill_label.label }}</label>
+        {{ form.skill_label }}
+        <div class="form-help">{{ form.fields.skill_label.help_text }}</div>
+      </div>
+    </div>
+    <div class="form-row single">
+      <div class="form-group">
+        <label class="form-label">گزینه‌ها</label>
+        {{ form.choices }}
+        <div class="form-help">{{ form.fields.choices.help_text }}</div>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">{% if question %}ذخیره تغییرات{% else %}افزودن سوال{% endif %}</button>
+      <a href="{% url 'evaluations:form_detail' eval_form.pk %}" class="btn btn-ghost">انصراف</a>
+    </div>
+  </form>
+{% endblock %}

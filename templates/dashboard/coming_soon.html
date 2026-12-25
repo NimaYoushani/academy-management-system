@@ -1,0 +1,23 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>پنل {{ panel_name }} — {{ school_settings.name }}</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+  <div class="login-shell">
+    <div class="login-card" style="max-width:440px; text-align:center;">
+      <div class="mark" style="margin-inline:auto;">&lt;/&gt;</div>
+      <h1>خوش آمدید، {{ request.user.display_name }}</h1>
+      <p class="sub">
+        پنل {{ panel_name }} در فاز بعدی این پروژه تکمیل می‌شود.
+        در حال حاضر فقط پنل مدیریت آماده است.
+      </p>
+      <a href="{% url 'accounts:logout' %}" class="btn btn-outline btn-block">خروج</a>
+    </div>
+  </div>
+</body>
+</html>

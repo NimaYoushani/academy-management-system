@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}کارنامه {{ student.full_name }}{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// کارنامه</span>
+      <h1>{{ student.full_name }}</h1>
+      <p class="desc">{{ school_class.course.title }} — {{ school_class.name }}</p>
+    </div>
+    <div class="page-head-actions">
+      <form method="post" style="display:inline;">{% csrf_token %}<button type="submit" class="btn btn-outline">بازمحاسبه</button></form>
+      <a href="{% url 'evaluations:report_card_pdf' student.pk school_class.pk %}" class="btn btn-primary">دانلود PDF</a>
+    </div>
+  </div>
+
+  {% if messages %}
+    <div class="messages">{% for m in messages %}<div class="msg {{ m.tags }}">{{ m }}</div>{% endfor %}</div>
+  {% endif %}
+
+  {% if result.has_data and not result.is_complete %}
+    <div class="alert-row warn">
+      <span class="tag">ناقص</span>
+      <span>هنوز همه‌ی بخش‌های دارای وزن (امتحان/استاد/منتور) داده ندارند؛ نمره‌ی نهایی فعلاً یک برآورد جزئی است.</span>
+    </div>
+  {% endif %}
+
+  <div class="rc-hero status-{% if not result.has_data %}nodata{% elif not result.is_complete %}incomplete{% elif result.is_passing %}pass{% else %}fail{% endif %}">
+    <div>
+      <div class="rc-score"><small>از ۱۰۰</small>{% if result.has_data %}{{ result.final_score }}{% else %}—{% endif %}</div>
+      <div class="rc-status">
+        {% if not result.has_data %}بدون داده{% elif not result.is_complete %}ناقص — نتیجه هنوز قطعی نیست{% elif result.is_passing %}قبول{% else %}مردود{% endif %}
+      </div>
+    </div>
+    <p class="rc-caption">نمره نهایی، میانگین وزنی نمرات امتحان و ارزیابی‌های دوره است (طبق تنظیمات وزن‌دهی آموزشگاه).</p>
+  </div>
+
+  <div class="card" style="margin-bottom:18px;">
+    <div class="card-title">لینک کارنامه برای خانواده</div>
+    <p class="form-help" style="margin-top:-6px; margin-bottom:12px;">این لینک را می‌توانید برای خانواده پیامک کنید؛ در موبایل هم به‌خوبی نمایش داده می‌شود.</p>
+    <div class="rc-copy-field">
+      <input type="text" readonly value="{{ public_url }}" id="rc-link-input" onclick="this.select()">
+      <button type="button" class="btn btn-outline btn-sm" onclick="navigator.clipboard.writeText(document.getElementById('rc-link-input').value); this.textContent='کپی شد ✓'; setTimeout(()=>this.textContent='کپی لینک', 1500);">کپی لینک</button>
+      <a href="{{ public_url }}" target="_blank" class="btn btn-outline btn-sm">مشاهده</a>
+    </div>
+    {% if sms_enabled %}
+      <form method="post" action="{% url 'evaluations:report_card_send_sms' student.pk school_class.pk %}" style="margin-top:12px;">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-success btn-sm">ارسال پیامک کارنامه به خانواده</button>
+        {% if report_card.sms_sent %}<span class="badge badge-neutral" style="margin-inline-start:8px;">آخرین ارسال: {{ report_card.sms_sent_at|jalali:"Y/m/d H:i" }}</span>{% endif %}
+      </form>
+    {% else %}
+      <p class="form-help" style="margin-top:10px;">برای ارسال پیامک، ابتدا از <a href="{% url 'settings:settings_edit' %}">تنظیمات</a> سرویس پیامک را فعال کنید.</p>
+    {% endif %}
+  </div>
+
+  <div class="grid grid-2" style="align-items:start;">
+    <div class="card">
+      <div class="card-title">میزان حضور در دوره</div>
+      {% if attendance.has_data %}
+        <div class="rc-mini-grid">
+          <div class="rc-mini"><div class="rc-mini-label">جلسات برگزارشده</div><div class="rc-mini-value">{{ attendance.total_sessions }}</div></div>
+          <div class="rc-mini"><div class="rc-mini-label">حضور</div><div class="rc-mini-value">{{ attendance.attended_sessions }}</div></div>
+          <div class="rc-mini"><div class="rc-mini-label">غیبت</div><div class="rc-mini-value">{{ attendance.absences_count }}</div>{% if attendance.excused_count %}<div class="rc-mini-sub">موجه: {{ attendance.excused_count }}</div>{% endif %}</div>
+          <div class="rc-mini"><div class="rc-mini-label">ساعت حضور</div><div class="rc-mini-value">{{ attendance.hours_present }}</div><div class="rc-mini-sub">ساعت</div></div>
+        </div>
+        {% if attendance.late_count %}<p class="cell-sub" style="margin-top:10px;">تعداد تاخیر: {{ attendance.late_count }}</p>{% endif %}
+      {% else %}
+        <div class="rcp-empty">هنوز حضور و غیابی برای این دانش‌آموز ثبت نشده است.</div>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card-title">نظر استاد</div>
+      {% if comment %}
+        <div class="rc-quote">{{ comment.text }}</div>
+        <p class="cell-sub" style="margin-top:8px;">آخرین به‌روزرسانی: {{ comment.updated_at|jalali:"Y/m/d" }} — {{ comment.teacher }}</p>
+      {% else %}
+        <div class="rcp-empty">استاد هنوز نظری برای این دانش‌آموز ثبت نکرده است (از پنل استاد قابل ثبت است).</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card section-gap">
+    <div class="card-title">ارزیابی منتور</div>
+    {% if mentor_scale.has_data %}
+      {% if mentor_scale.overall %}
+        <div class="rc-scale-row overall">
+          <div class="rc-scale-label">میانگین کلی ارزیابی منتور</div>
+          <div class="rc-scale-meter">
+            <span class="rc-scale-value">{{ mentor_scale.overall.value }} / ۱۰</span>
+            <div class="rc-scale-track"><div class="rc-scale-fill" style="width:{{ mentor_scale.overall.percent }}%;"></div></div>
+          </div>
+        </div>
+      {% endif %}
+      {% for skill in mentor_scale.skills %}
+        <div class="rc-scale-row">
+          <div class="rc-scale-label">{{ skill.label }}</div>
+          <div class="rc-scale-meter">
+            <span class="rc-scale-value">{{ skill.value }} / ۱۰</span>
+            <div class="rc-scale-track"><div class="rc-scale-fill {% if skill.value >= 7 %}tier-good{% elif skill.value >= 4.5 %}tier-mid{% else %}tier-low{% endif %}" style="width:{{ skill.percent }}%;"></div></div>
+          </div>
+        </div>
+      {% endfor %}
+    {% else %}
+      <div class="rcp-empty">هنوز ارزیابی منتور برای این دانش‌آموز ثبت نشده است.</div>
+    {% endif %}
+  </div>
+
+  <div class="card section-gap">
+    <div class="card-title">نمرات امتحان</div>
+    {% if exam_data.has_data %}
+      {% for row in exam_data.rows %}
+        <div class="rc-scale-row">
+          <div class="rc-scale-label">{{ row.title }}</div>
+          <div class="rc-scale-meter">
+            <span class="rc-scale-value">{{ row.score }} / {{ row.max_score }}</span>
+            <div class="rc-scale-track"><div class="rc-scale-fill" style="width:{{ row.percent }}%;"></div></div>
+          </div>
+        </div>
+      {% endfor %}
+    {% else %}
+      <div class="rcp-empty">هنوز امتحانی برای این دانش‌آموز نمره‌گذاری نشده است.</div>
+    {% endif %}
+  </div>
+{% endblock %}

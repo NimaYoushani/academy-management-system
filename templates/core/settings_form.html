@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}تنظیمات آموزشگاه{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// system settings</span>
+      <h1>تنظیمات آموزشگاه</h1>
+      <p class="desc">این تنظیمات روی کل سامانه اثر می‌گذارد — وزن نمرات، قوانین هشدار افت/رشد، ظرفیت کلاس‌ها و امنیت.</p>
+    </div>
+    <div class="page-head-actions">
+      <a href="{% url 'audit:entity_history' 'core' 'schoolsettings' 1 %}" class="btn btn-ghost">تاریخچه تغییرات</a>
+    </div>
+  </div>
+
+  <form method="post" enctype="multipart/form-data" class="form-card">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="messages">{% for e in form.non_field_errors %}<div class="msg error">{{ e }}</div>{% endfor %}</div>
+    {% endif %}
+
+    <div class="form-section-title">هویت آموزشگاه</div>
+    <div class="form-row single">
+      <div class="form-group"><label class="form-label">نام آموزشگاه</label>{{ form.name }}</div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">تلفن</label>{{ form.phone }}</div>
+      <div class="form-group"><label class="form-label">ایمیل</label>{{ form.email }}</div>
+    </div>
+    <div class="form-row single">
+      <div class="form-group"><label class="form-label">آدرس</label>{{ form.address }}</div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">لوگو</label>{{ form.logo }}
+        {% if instance.logo %}<div class="form-help">فایل فعلی: {{ instance.logo.name }}</div>{% endif %}
+      </div>
+      <div class="form-group"><label class="form-label">نام مدیر آموزشگاه</label>{{ form.manager_name }}
+        <p class="form-help">در کارنامه‌ی دانش‌آموزان نمایش داده می‌شود.</p>
+      </div>
+    </div>
+    <div class="form-row single">
+      <div class="form-group"><label class="form-label">توضیحات</label>{{ form.description }}</div>
+    </div>
+    <div class="form-row single">
+      <div class="form-group"><label class="form-label">قوانین داخلی</label>{{ form.internal_rules }}</div>
+    </div>
+
+    <div class="form-section-title">وزن‌های محاسبه نمره نهایی</div>
+    <p class="form-help" style="margin-bottom:12px;">مجموع این چهار مقدار باید ۱۰۰ باشد.</p>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">وزن امتحان (%)</label>{{ form.exam_weight }}</div>
+      <div class="form-group"><label class="form-label">وزن ارزیابی استاد (%)</label>{{ form.teacher_weight }}</div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">وزن ارزیابی منتور (%)</label>{{ form.mentor_weight }}</div>
+      <div class="form-group"><label class="form-label">وزن حضور و غیاب (%)</label>{{ form.attendance_weight }}</div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">نمره قبولی</label>{{ form.passing_grade }}</div>
+    </div>
+
+    <div class="form-section-title">قوانین هشدار افت/رشد دانش‌آموز</div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">آستانه نمره</label>{{ form.decline_growth_threshold }}</div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">هفته برای افت ملایم</label>{{ form.mild_decline_weeks }}</div>
+      <div class="form-group"><label class="form-label">هفته برای افت شدید</label>{{ form.severe_decline_weeks }}</div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">هفته برای رشد ملایم</label>{{ form.mild_growth_weeks }}</div>
+      <div class="form-group"><label class="form-label">هفته برای رشد چشمگیر</label>{{ form.strong_growth_weeks }}</div>
+    </div>
+
+    <div class="form-section-title">کلاس‌ها و حضور و غیاب</div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">حداقل ظرفیت کلاس</label>{{ form.min_class_capacity }}</div>
+      <div class="form-group"><label class="form-label">حداکثر ظرفیت کلاس</label>{{ form.max_class_capacity }}</div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">تعداد جلسات پیش‌فرض دوره</label>{{ form.default_sessions_count }}</div>
+      <div class="form-group"><label class="form-label">مسئول ثبت حضور و غیاب</label>{{ form.attendance_managed_by }}</div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">بازه‌ی مجاز ثبت حضور و غیاب (دقیقه)</label>{{ form.attendance_window_minutes }}</div>
+      <div class="form-group"><label class="form-label">مدت پیش‌فرض هر جلسه (دقیقه)</label>{{ form.default_session_minutes }}</div>
+    </div>
+    <p class="form-help" style="margin-bottom:16px;">
+      یعنی چند دقیقه قبل از شروع و بعد از پایان هر جلسه، دسترسی ثبت حضور و غیاب برای منتور/استاد باز است.
+      مثلاً برای کلاس ۱ تا ۲:۳۰، با مقدار ۲۰ دقیقه، بازه از ۱۲:۴۰ تا ۲:۵۰ باز خواهد بود.
+      مدت پیش‌فرض هر جلسه هم فقط وقتی استفاده می‌شود که ساعت شروع/پایان خودِ جلسه ثبت نشده باشد — وگرنه دقایق حضور از ساعت واقعی همان جلسه محاسبه می‌شود.
+    </p>
+
+    <div class="form-section-title">امنیت</div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">حداکثر تلاش ورود ناموفق</label>{{ form.max_login_attempts }}</div>
+    </div>
+    <p class="form-help" style="margin-bottom:16px;">پس از این تعداد تلاش ناموفق، حساب کاربری قفل می‌شود و باید از صفحه‌ی «کاربران و نقش‌ها» باز شود.</p>
+
+    <div class="form-section-title">پیامک (کاوه‌نگار)</div>
+    <div class="form-row single">
+      <div class="form-group">
+        <label class="form-label" style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+          {{ form.sms_enabled }} ارسال پیامک فعال باشد
+        </label>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">کلید API کاوه‌نگار</label>{{ form.sms_api_key }}</div>
+      <div class="form-group"><label class="form-label">شماره خط ارسال‌کننده</label>{{ form.sms_sender }}</div>
+    </div>
+    <div class="form-row single">
+      <div class="form-group"><label class="form-label">متن پیامک کارنامه</label>{{ form.sms_tpl_report_card }}
+        <p class="form-help">متغیرها: <span class="mono">{school} {student} {course} {class} {final_score} {link}</span></p>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">متن پیامک غیبت</label>{{ form.sms_tpl_attendance_absent }}
+        <p class="form-help mono">{school} {student} {class} {date}</p>
+      </div>
+      <div class="form-group"><label class="form-label">متن پیامک تاخیر</label>{{ form.sms_tpl_attendance_late }}
+        <p class="form-help mono">{school} {student} {class} {date}</p>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">ذخیره تنظیمات</button>
+    </div>
+  </form>
+{% endblock %}

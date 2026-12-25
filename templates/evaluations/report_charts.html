@@ -1,0 +1,228 @@
+{% extends "base.html" %}
+{% block title %}نمودار گزارشات — {{ school_settings.name }}{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// analytics</span>
+      <h1>نمودار گزارشات</h1>
+      <p class="desc">تصویر کلی و بصری از وضعیت آموزشگاه — روند ثبت‌نام، عملکرد، سطح دانش‌آموزان و حضور و غیاب. روی هر میله یا بخش کلیک کنید تا جزئیاتش را ببینید.</p>
+    </div>
+    <div class="page-head-actions">
+      <a href="{% url 'evaluations:attendance_report' %}" class="btn btn-outline">گزارش حضور و غیاب</a>
+      <a href="{% url 'evaluations:management_reports' %}" class="btn btn-outline">گزارش‌های مدیریتی (جدولی)</a>
+    </div>
+  </div>
+
+  <div class="grid grid-2 section-gap">
+    <div class="card">
+      <div class="card-title">روند ثبت‌نام دانش‌آموزان — ۱۲ ماه اخیر</div>
+      {% if enrollment_chart %}
+        <svg viewBox="0 0 {{ enrollment_chart.width }} {{ enrollment_chart.height }}" class="bar-chart">
+          <line x1="0" y1="{{ enrollment_chart.baseline_y }}" x2="{{ enrollment_chart.width }}" y2="{{ enrollment_chart.baseline_y }}" class="bar-chart-baseline"/>
+          {% for b in enrollment_chart.bars %}
+            <a href="{{ b.url }}">
+              <rect x="{{ b.x }}" y="{{ b.y }}" width="{{ b.width }}" height="{{ b.height }}" rx="3" fill="var(--accent)">
+                <title>{{ b.label }} — {{ b.value }} دانش‌آموز (کلیک برای فهرست دانش‌آموزان)</title>
+              </rect>
+              <text x="{{ b.label_x }}" y="{{ enrollment_chart.height }}" class="bar-chart-label">{{ b.label }}</text>
+              <text x="{{ b.label_x }}" y="{{ b.y }}" dy="-4" class="bar-chart-value">{{ b.value }}</text>
+            </a>
+          {% endfor %}
+        </svg>
+      {% else %}
+        <div class="empty-state"><div class="glyph"></div><p>هنوز داده‌ی کافی برای رسم روند ثبت‌نام وجود ندارد.</p></div>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card-title">روند میانگین عملکرد آموزشگاه — ۱۶ هفته اخیر</div>
+      {% if performance_chart %}
+        <svg viewBox="0 0 {{ performance_chart.width }} {{ performance_chart.height }}" class="progress-chart">
+          <path d="{{ performance_chart.path }}" fill="none" stroke="var(--accent)" stroke-width="2"/>
+          {% for d in performance_chart.dots %}
+            <circle cx="{{ d.x }}" cy="{{ d.y }}" r="3" fill="var(--accent)"><title>هفته {{ d.label }} — میانگین {{ d.value }} از ۱۰</title></circle>
+          {% endfor %}
+        </svg>
+        <div class="cell-sub" style="display:flex; justify-content:space-between;">
+          <span>هفته {{ performance_chart.first_label }}</span><span>هفته {{ performance_chart.last_label }}</span>
+        </div>
+      {% else %}
+        <div class="empty-state"><div class="glyph"></div><p>هنوز گزارش هفتگی کافی برای رسم روند عملکرد ثبت نشده است.</p></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="grid grid-3 section-gap">
+    <div class="card">
+      <div class="card-title">توزیع سطح دانش‌آموزان</div>
+      {% if level_chart %}
+        <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
+          <svg viewBox="0 0 {{ level_chart.size }} {{ level_chart.size }}" width="140" height="140">
+            <g transform="rotate(-90 {{ level_chart.center }} {{ level_chart.center }})">
+              {% for arc in level_chart.arcs %}
+                <a href="{{ arc.url }}">
+                  <circle cx="{{ level_chart.center }}" cy="{{ level_chart.center }}" r="{{ level_chart.radius }}"
+                          fill="none" stroke="{{ arc.color }}" stroke-width="{{ level_chart.thickness }}"
+                          stroke-dasharray="{{ arc.dasharray }}" stroke-dashoffset="{{ arc.dashoffset }}">
+                    <title>{{ arc.label }} — {{ arc.value }} نفر ({{ arc.percent }}٪) — کلیک برای فهرست</title>
+                  </circle>
+                </a>
+              {% endfor %}
+            </g>
+            <text x="{{ level_chart.center }}" y="{{ level_chart.center }}" text-anchor="middle" dominant-baseline="central" class="donut-total">{{ level_chart.total }}</text>
+          </svg>
+          <div class="donut-legend">
+            {% for arc in level_chart.arcs %}
+              <a href="{{ arc.url }}" class="donut-legend-row" style="text-decoration:none; color:inherit;">
+                <span class="swatch" style="background:{{ arc.color }};"></span>
+                <span>{{ arc.label }}</span>
+                <span class="mono cell-sub">{{ arc.value }} · {{ arc.percent }}٪</span>
+              </a>
+            {% endfor %}
+          </div>
+        </div>
+      {% else %}
+        <div class="empty-state"><div class="glyph"></div><p>سطح دانش‌آموزان هنوز برای هیچ‌کس ثبت نشده است.</p></div>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card-title">وضعیت کلی حضور و غیاب</div>
+      {% if attendance_chart %}
+        <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
+          <svg viewBox="0 0 {{ attendance_chart.size }} {{ attendance_chart.size }}" width="140" height="140">
+            <g transform="rotate(-90 {{ attendance_chart.center }} {{ attendance_chart.center }})">
+              {% for arc in attendance_chart.arcs %}
+                <a href="{{ arc.url }}">
+                  <circle cx="{{ attendance_chart.center }}" cy="{{ attendance_chart.center }}" r="{{ attendance_chart.radius }}"
+                          fill="none" stroke="{{ arc.color }}" stroke-width="{{ attendance_chart.thickness }}"
+                          stroke-dasharray="{{ arc.dasharray }}" stroke-dashoffset="{{ arc.dashoffset }}">
+                    <title>{{ arc.label }} — {{ arc.value }} مورد ({{ arc.percent }}٪) — کلیک برای فهرست</title>
+                  </circle>
+                </a>
+              {% endfor %}
+            </g>
+            <text x="{{ attendance_chart.center }}" y="{{ attendance_chart.center }}" text-anchor="middle" dominant-baseline="central" class="donut-total">{{ attendance_chart.total }}</text>
+          </svg>
+          <div class="donut-legend">
+            {% for arc in attendance_chart.arcs %}
+              <a href="{{ arc.url }}" class="donut-legend-row" style="text-decoration:none; color:inherit;">
+                <span class="swatch" style="background:{{ arc.color }};"></span>
+                <span>{{ arc.label }}</span>
+                <span class="mono cell-sub">{{ arc.value }} · {{ arc.percent }}٪</span>
+              </a>
+            {% endfor %}
+          </div>
+        </div>
+      {% else %}
+        <div class="empty-state"><div class="glyph"></div><p>هنوز حضور و غیابی ثبت نشده است.</p></div>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card-title">نرخ حضور — ۶ ماه اخیر</div>
+      {% if attendance_rate_chart %}
+        <svg viewBox="0 0 {{ attendance_rate_chart.width }} {{ attendance_rate_chart.height }}" class="progress-chart">
+          <path d="{{ attendance_rate_chart.path }}" fill="none" stroke="var(--success)" stroke-width="2"/>
+          {% for d in attendance_rate_chart.dots %}
+            <a href="{% url 'evaluations:attendance_report' %}">
+              <circle cx="{{ d.x }}" cy="{{ d.y }}" r="3" fill="var(--success)"><title>{{ d.label }} — {{ d.value }}٪ حضور (کلیک برای فهرست)</title></circle>
+            </a>
+          {% endfor %}
+        </svg>
+        <div class="cell-sub" style="display:flex; justify-content:space-between;">
+          <span>{{ attendance_rate_chart.first_label }}</span><span>{{ attendance_rate_chart.last_label }}</span>
+        </div>
+      {% else %}
+        <div class="empty-state"><div class="glyph"></div><p>هنوز داده‌ی کافی برای رسم روند حضور وجود ندارد.</p></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="grid grid-2 section-gap">
+    <div class="card">
+      <div class="card-title">میانگین نمره به تفکیک کلاس (از ۱۰۰)</div>
+      <p class="form-help" style="margin:-4px 0 10px;">فقط دانش‌آموزانی که همه‌ی اجزای نمره‌شان (امتحان، ارزیابی استاد/منتور، حضور) کامل ثبت شده در این میانگین لحاظ شده‌اند.</p>
+      {% if class_score_chart %}
+        <svg viewBox="0 0 {{ class_score_chart.width }} {{ class_score_chart.height }}" class="bar-chart">
+          <line x1="0" y1="{{ class_score_chart.baseline_y }}" x2="{{ class_score_chart.width }}" y2="{{ class_score_chart.baseline_y }}" class="bar-chart-baseline"/>
+          {% for b in class_score_chart.bars %}
+            <a href="{{ b.url }}">
+              <rect x="{{ b.x }}" y="{{ b.y }}" width="{{ b.width }}" height="{{ b.height }}" rx="3" fill="var(--info)">
+                <title>{{ b.label }} — میانگین {{ b.value }} از ۱۰۰ (کلیک برای گزارش این کلاس)</title>
+              </rect>
+              <text x="{{ b.label_x }}" y="{{ class_score_chart.height }}" class="bar-chart-label">{{ b.label }}</text>
+              <text x="{{ b.label_x }}" y="{{ b.y }}" dy="-4" class="bar-chart-value">{{ b.value }}</text>
+            </a>
+          {% endfor %}
+        </svg>
+      {% else %}
+        <div class="empty-state"><div class="glyph"></div><p>هنوز هیچ کلاسی نمره‌ی نهایی کامل ندارد.</p></div>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card-title">دانش‌آموزان دارای هشدار افت، به تفکیک کلاس</div>
+      <p class="form-help" style="margin:-4px 0 10px;">تعداد دانش‌آموزانی که وضعیت روندشان «افت ملایم» یا «افت شدید» است.</p>
+      {% if class_alert_chart %}
+        <svg viewBox="0 0 {{ class_alert_chart.width }} {{ class_alert_chart.height }}" class="bar-chart">
+          <line x1="0" y1="{{ class_alert_chart.baseline_y }}" x2="{{ class_alert_chart.width }}" y2="{{ class_alert_chart.baseline_y }}" class="bar-chart-baseline"/>
+          {% for b in class_alert_chart.bars %}
+            <a href="{{ b.url }}">
+              <rect x="{{ b.x }}" y="{{ b.y }}" width="{{ b.width }}" height="{{ b.height }}" rx="3" fill="var(--danger)">
+                <title>{{ b.label }} — {{ b.value }} دانش‌آموز دارای هشدار (کلیک برای گزارش این کلاس)</title>
+              </rect>
+              <text x="{{ b.label_x }}" y="{{ class_alert_chart.height }}" class="bar-chart-label">{{ b.label }}</text>
+              <text x="{{ b.label_x }}" y="{{ b.y }}" dy="-4" class="bar-chart-value">{{ b.value }}</text>
+            </a>
+          {% endfor %}
+        </svg>
+      {% else %}
+        <div class="empty-state"><div class="glyph"></div><p>در حال حاضر هیچ دانش‌آموزی دارای هشدار افت نیست.</p></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="grid grid-2 section-gap">
+    <div class="card">
+      <div class="card-title">میانگین نمره به تفکیک استاد (از ۱۰۰)</div>
+      {% if teacher_score_chart %}
+        <svg viewBox="0 0 {{ teacher_score_chart.width }} {{ teacher_score_chart.height }}" class="bar-chart">
+          <line x1="0" y1="{{ teacher_score_chart.baseline_y }}" x2="{{ teacher_score_chart.width }}" y2="{{ teacher_score_chart.baseline_y }}" class="bar-chart-baseline"/>
+          {% for b in teacher_score_chart.bars %}
+            <a href="{{ b.url }}">
+              <rect x="{{ b.x }}" y="{{ b.y }}" width="{{ b.width }}" height="{{ b.height }}" rx="3" fill="var(--accent)">
+                <title>{{ b.label }} — میانگین {{ b.value }} از ۱۰۰ (کلیک برای گزارش کلاس‌های این استاد)</title>
+              </rect>
+              <text x="{{ b.label_x }}" y="{{ teacher_score_chart.height }}" class="bar-chart-label">{{ b.label }}</text>
+              <text x="{{ b.label_x }}" y="{{ b.y }}" dy="-4" class="bar-chart-value">{{ b.value }}</text>
+            </a>
+          {% endfor %}
+        </svg>
+      {% else %}
+        <div class="empty-state"><div class="glyph"></div><p>هنوز نمره‌ی نهایی کاملی برای مقایسه‌ی اساتید ثبت نشده است.</p></div>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card-title">میانگین نمره به تفکیک منتور (از ۱۰۰)</div>
+      {% if mentor_score_chart %}
+        <svg viewBox="0 0 {{ mentor_score_chart.width }} {{ mentor_score_chart.height }}" class="bar-chart">
+          <line x1="0" y1="{{ mentor_score_chart.baseline_y }}" x2="{{ mentor_score_chart.width }}" y2="{{ mentor_score_chart.baseline_y }}" class="bar-chart-baseline"/>
+          {% for b in mentor_score_chart.bars %}
+            <a href="{{ b.url }}">
+              <rect x="{{ b.x }}" y="{{ b.y }}" width="{{ b.width }}" height="{{ b.height }}" rx="3" fill="var(--accent)">
+                <title>{{ b.label }} — میانگین {{ b.value }} از ۱۰۰ (کلیک برای گزارش کلاس‌های این منتور)</title>
+              </rect>
+              <text x="{{ b.label_x }}" y="{{ mentor_score_chart.height }}" class="bar-chart-label">{{ b.label }}</text>
+              <text x="{{ b.label_x }}" y="{{ b.y }}" dy="-4" class="bar-chart-value">{{ b.value }}</text>
+            </a>
+          {% endfor %}
+        </svg>
+      {% else %}
+        <div class="empty-state"><div class="glyph"></div><p>هنوز نمره‌ی نهایی کاملی برای مقایسه‌ی منتورها ثبت نشده است.</p></div>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

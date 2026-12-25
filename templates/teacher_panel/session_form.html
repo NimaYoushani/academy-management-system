@@ -1,0 +1,56 @@
+{% extends "teacher_panel/base_teacher.html" %}
+{% block title %}ثبت جلسه{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// class session</span>
+      <h1>ثبت جلسه — {{ school_class.name }}</h1>
+      <p class="desc">جلسه تاریخ {{ session_date|jalali:"Y/m/d" }} — موضوع تدریس، توضیحات، تکلیف/تمرین و فایل آموزشی این جلسه را ثبت کنید.</p>
+    </div>
+  </div>
+
+  <form method="get" class="filter-bar">
+    <input type="date" name="date" class="form-input" value="{{ session_date|date:'Y-m-d' }}" style="width:180px;">
+    <button type="submit" class="btn btn-outline btn-sm">تغییر تاریخ</button>
+  </form>
+
+  <form method="post" enctype="multipart/form-data" class="form-card">
+    {% csrf_token %}
+    <input type="hidden" name="date" value="{{ session_date|date:'Y-m-d' }}">
+
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">ساعت شروع</label>{{ form.start_time }}</div>
+      <div class="form-group"><label class="form-label">ساعت پایان</label>{{ form.end_time }}</div>
+    </div>
+
+    <div class="form-row single">
+      <div class="form-group"><label class="form-label">موضوع تدریس شده</label>{{ form.topic }}</div>
+    </div>
+
+    <div class="form-row single">
+      <div class="form-group"><label class="form-label">توضیحات جلسه</label>{{ form.description }}</div>
+    </div>
+
+    <div class="form-section-title">تکلیف</div>
+    <div class="form-row single">
+      <div class="form-group"><label class="form-label">تکلیف / تمرین این جلسه</label>{{ form.homework }}</div>
+    </div>
+
+    <div class="form-row single">
+      <div class="form-group"><label class="form-label">فایل آموزشی</label>{{ form.material_file }}</div>
+    </div>
+
+    <div class="form-row single">
+      <div class="form-group" style="display:flex; align-items:center; gap:8px;">
+        {{ form.is_held }}
+        <label class="form-label" style="margin:0;">{{ form.fields.is_held.label }}</label>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">ثبت جلسه</button>
+      <a href="{% url 'teacher_panel:class_detail' school_class.pk %}" class="btn btn-ghost">انصراف</a>
+    </div>
+  </form>
+{% endblock %}

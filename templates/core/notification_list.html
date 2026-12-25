@@ -1,0 +1,71 @@
+{% extends base_template %}
+{% block title %}اعلان‌ها{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// notification center</span>
+      <h1>اعلان‌ها</h1>
+      <p class="desc">{{ unread_count }} اعلان خوانده‌نشده</p>
+    </div>
+    <div class="page-head-actions">
+      {% if unread_count %}
+        <form method="post" action="{% url 'notifications:mark_all_read' %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-outline">علامت‌گذاری همه به‌عنوان خوانده‌شده</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <form method="get">
+      <select name="status" class="form-input">
+        <option value="">همه</option>
+        <option value="unread" {% if status == "unread" %}selected{% endif %}>خوانده‌نشده</option>
+        <option value="read" {% if status == "read" %}selected{% endif %}>خوانده‌شده</option>
+      </select>
+      <select name="level" class="form-input">
+        <option value="">همه سطوح</option>
+        {% for value, label in level_choices %}
+          <option value="{{ value }}" {% if level == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-outline btn-sm">اعمال فیلتر</button>
+    </form>
+  </div>
+
+  <div class="card">
+    {% for n in page_obj %}
+      <div class="alert-row {% if n.level == 'danger' %}danger{% elif n.level == 'warning' %}warn{% elif n.level == 'success' %}info{% else %}info{% endif %}" style="align-items:flex-start;">
+        <span class="tag">{% if not n.is_read %}جدید{% else %}✓{% endif %}</span>
+        <div style="flex:1;">
+          <b>{{ n.title }}</b>
+          {% if n.message %}<div class="cell-sub">{{ n.message }}</div>{% endif %}
+          <div class="cell-sub mono">{{ n.created_at|jalali:"Y/m/d H:i" }}</div>
+        </div>
+        <div class="row-actions">
+          {% if not n.is_read %}
+            <a href="{% url 'notifications:open' n.pk %}" class="btn btn-ghost btn-sm">{% if n.link %}مشاهده{% else %}خواندم{% endif %}</a>
+          {% elif n.link %}
+            <a href="{{ n.link }}" class="btn btn-ghost btn-sm">مشاهده</a>
+          {% endif %}
+          <form method="post" action="{% url 'notifications:delete' n.pk %}" data-confirm="این اعلان حذف شود؟">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-ghost btn-sm">حذف</button>
+          </form>
+        </div>
+      </div>
+    {% empty %}
+      <div class="empty-state"><div class="glyph">[ ]</div><p>اعلانی وجود ندارد.</p></div>
+    {% endfor %}
+  </div>
+
+  {% if page_obj.paginator.num_pages > 1 %}
+    <div class="pagination">
+      {% for i in page_obj.paginator.page_range %}
+        <a href="?status={{ status }}&level={{ level }}&page={{ i }}" class="{% if page_obj.number == i %}current{% endif %}">{{ i }}</a>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endblock %}

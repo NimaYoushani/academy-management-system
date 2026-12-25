@@ -1,0 +1,88 @@
+{% extends "mentor_panel/base_mentor.html" %}
+{% block title %}{{ student.full_name }}{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div class="profile-header" style="margin-bottom:0;">
+      <div class="avatar-circle">{{ student.first_name|slice:":1" }}</div>
+      <div>
+        <h1>{{ student.full_name }}</h1>
+        <div class="meta">
+          {{ student.phone }} · {{ school_class.name }} ·
+          <span class="badge badge-neutral">{{ alert_label }}</span>
+        </div>
+      </div>
+    </div>
+    <div class="page-head-actions">
+      {% if active_week %}
+        <a href="{% url 'mentor_panel:weekly_report_week' school_class.pk active_week.index %}?student={{ student.pk }}" class="btn btn-primary">ثبت گزارش هفتگی</a>
+      {% else %}
+        <a href="{% url 'mentor_panel:weekly_report_weeks' school_class.pk %}" class="btn btn-primary">گزارش‌های هفتگی</a>
+      {% endif %}
+      <a href="{% url 'mentor_panel:issue_create' student.pk %}" class="btn btn-outline">ثبت مشکل</a>
+    </div>
+  </div>
+
+  <p class="form-help" style="margin-bottom:16px;">این پروفایل فقط جهت مشاهده است — ویرایش اطلاعات پایه دانش‌آموز در اختیار منتور نیست.</p>
+
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-title">اطلاعات پایه</div>
+      <table class="data-table">
+        <tr><td class="cell-sub">سطح فعلی</td><td>{{ student.get_current_level_display|default:"—" }}</td></tr>
+        <tr><td class="cell-sub">هدف یادگیری</td><td>{{ student.learning_goal|default:"—" }}</td></tr>
+        <tr><td class="cell-sub">سابقه برنامه‌نویسی</td><td>{{ student.programming_background|default:"—" }}</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">نمرات امتحانات</div>
+      <table class="data-table">
+        <thead><tr><th>امتحان</th><th>نمره</th></tr></thead>
+        <tbody>
+          {% for g in grades %}
+            <tr><td>{{ g.exam.title }}</td><td class="mono">{{ g.score }} / {{ g.exam.max_score }}</td></tr>
+          {% empty %}
+            <tr><td colspan="2"><div class="empty-state"><p>نمره‌ای ثبت نشده است.</p></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid grid-2 section-gap">
+    <div class="card">
+      <div class="card-title">گزارش‌های هفتگی من</div>
+      {% for r in reports %}
+        <div class="alert-row info">
+          <span class="tag mono">{{ r.week_start|jalali:"Y/m/d" }}</span>
+          <span>میانگین: {{ r.average_score|default:"—" }} — {{ r.notes|default:"بدون توضیح" }}</span>
+        </div>
+      {% empty %}
+        <div class="empty-state"><p>هنوز گزارشی برای این دانش‌آموز ثبت نکرده‌اید.</p></div>
+      {% endfor %}
+    </div>
+    <div class="card">
+      <div class="card-title">حضور و غیاب اخیر</div>
+      {% for a in attendance %}
+        <div class="alert-row {% if a.status == 'absent' %}danger{% elif a.status == 'present' %}info{% else %}warn{% endif %}">
+          <span class="tag mono">{{ a.session.date|jalali:"m/d" }}</span>
+          <span>{{ a.get_status_display }}</span>
+        </div>
+      {% empty %}
+        <div class="empty-state"><p>حضور و غیابی ثبت نشده است.</p></div>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% if issues %}
+    <div class="card section-gap">
+      <div class="card-title">مشکلات ثبت‌شده</div>
+      {% for issue in issues %}
+        <div class="alert-row {% if issue.severity == 'high' %}danger{% elif issue.severity == 'medium' %}warn{% else %}info{% endif %}">
+          <span class="tag">{{ issue.get_severity_display }}</span>
+          <span>{{ issue.get_issue_type_display }} — {{ issue.description }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endblock %}

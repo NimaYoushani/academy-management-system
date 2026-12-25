@@ -1,0 +1,30 @@
+{% extends "teacher_panel/base_teacher.html" %}
+{% block title %}نظر کارنامه — {{ student.full_name }}{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// نظر استاد</span>
+      <h1>نظر کارنامه — {{ student.full_name }}</h1>
+      <p class="desc">این نظر عیناً در بخش «نظر استاد» کارنامه‌ی {{ student.full_name }} در دوره‌ی {{ school_class.name }} نمایش داده می‌شود.</p>
+    </div>
+  </div>
+
+  <form method="post" class="form-card">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="messages">{% for e in form.non_field_errors %}<div class="msg error">{{ e }}</div>{% endfor %}</div>
+    {% endif %}
+    <div class="form-row single">
+      <div class="form-group">
+        <label class="form-label">نظر استاد</label>
+        {{ form.text }}
+        {% if form.text.errors %}<div class="msg error">{{ form.text.errors|join:", " }}</div>{% endif %}
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">ذخیره نظر</button>
+      <a href="{% url 'teacher_panel:student_detail' student.pk %}" class="btn btn-ghost">انصراف</a>
+    </div>
+  </form>
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}ورود دانش‌آموزان از اکسل{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// import</span>
+      <h1>ورود گروهی دانش‌آموزان از اکسل</h1>
+      <p class="desc">هر فایل xlsx با هر چیدمانی را آپلود کنید. در مرحله بعد ستون‌های فایل شما نشان داده می‌شود و خودتان مشخص می‌کنید هر ستون مربوط به کدام فیلد است. قبل از ثبت نهایی، پیش‌نمایش و خطاهای احتمالی هم نشان داده می‌شود.</p>
+    </div>
+    <div class="page-head-actions">
+      <a href="{% url 'students:import_template' %}" class="btn btn-outline">دانلود قالب نمونه</a>
+    </div>
+  </div>
+
+  <form method="post" enctype="multipart/form-data" class="form-card" style="max-width:480px;">
+    {% csrf_token %}
+    <div class="form-row single">
+      <div class="form-group">
+        <label class="form-label">فایل اکسل (xlsx)</label>
+        <input type="file" name="file" accept=".xlsx" class="form-input-file" required>
+      </div>
+    </div>
+    <div class="form-help" style="margin-bottom:16px;">
+      هیچ فیلدی اجباری نیست؛ در مرحله بعد خودتان با تیک زدن مشخص می‌کنید کدام ستون‌ها وارد شوند. لازم نیست فایل شما
+      نام یا ترتیب ستون خاصی داشته باشد.
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">آپلود و تشخیص ستون‌ها</button>
+    </div>
+  </form>
+
+  <div class="card" style="max-width:600px; margin-top:24px;">
+    <div class="card-title">راهنمای فرمت فایل اکسل</div>
+    <p class="form-help" style="margin-bottom:12px;">
+      فایل باید xlsx باشد، ردیف اول عنوان ستون‌ها و از ردیف دوم به بعد اطلاعات دانش‌آموزان باشد. نام ستون‌ها و
+      ترتیبشان مهم نیست — در مرحله بعد خودتان هر ستون را به فیلد مربوطه وصل می‌کنید. فیلدهای قابل پشتیبانی:
+    </p>
+    <table class="data-table">
+      <thead>
+        <tr><th>فیلد</th><th>فرمت / مقادیر مجاز</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>نام</td><td>متن آزاد</td></tr>
+        <tr><td>نام خانوادگی</td><td>متن آزاد</td></tr>
+        <tr><td>شماره تماس</td><td>متن آزاد (مثلاً 09120000000)</td></tr>
+        <tr><td>شماره تماس والدین</td><td>متن آزاد</td></tr>
+        <tr><td>تاریخ تولد</td><td class="mono">YYYY-MM-DD (مثلاً 2010-05-12)</td></tr>
+        <tr><td>جنسیت</td><td>«پسر» یا «دختر»</td></tr>
+        <tr><td>سطح فعلی</td><td>«مقدماتی»، «متوسط» یا «پیشرفته»</td></tr>
+        <tr><td>آدرس</td><td>متن آزاد</td></tr>
+        <tr><td>نام کلاس</td><td>متن آزاد — اگر کلاسی با همین نام از قبل وجود داشته باشد دانش‌آموز به آن اضافه می‌شود، وگرنه یک کلاس تازه (پیش‌نویس) با همین نام ساخته می‌شود</td></tr>
+      </tbody>
+    </table>
+    <p class="form-help" style="margin-top:12px;">
+      اگر مقدار جنسیت، سطح فعلی یا تاریخ تولد با فرمت بالا مطابقت نداشته باشد، همان ردیف در پیش‌نمایش به‌عنوان خطا
+      نشان داده می‌شود و وارد نخواهد شد؛ بقیه ردیف‌های سالم فایل بدون مشکل ثبت می‌شوند.
+    </p>
+  </div>
+{% endblock %}

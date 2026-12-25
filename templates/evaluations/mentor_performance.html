@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}گزارش عملکرد منتورها — {{ school_settings.name }}{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// mentors</span>
+      <h1>گزارش عملکرد منتورها</h1>
+      <p class="desc">چه کارهایی هر منتور تا الان انجام داده و چه کارهایی هنوز باقی مانده — گزارش هفتگی هر کلاس{% if attendance_is_mentor_task %} و حضور و غیاب هر جلسه{% endif %}. فقط موعدهای گذشته حساب شده‌اند؛ هفته/جلسه‌ی جاری یا آینده جزو «عقب‌افتاده» نیست.</p>
+    </div>
+    <div class="page-head-actions">
+      <a href="{% url 'evaluations:report_charts' %}" class="btn btn-outline">نمودار گزارشات</a>
+    </div>
+  </div>
+
+  <div class="grid grid-4 section-gap">
+    <div class="stat-card">
+      <div class="label">تعداد منتورها</div>
+      <div class="value mono">{{ total_mentors }}</div>
+    </div>
+    <div class="stat-card {% if fully_caught_up < total_mentors %}warn{% endif %}">
+      <div class="label">به‌روز (بدون عقب‌افتادگی)</div>
+      <div class="value mono">{{ fully_caught_up }} / {{ total_mentors }}</div>
+    </div>
+    <div class="stat-card {% if total_missed_weeks %}danger{% endif %}">
+      <div class="label">هفته‌ی گزارش ثبت‌نشده</div>
+      <div class="value mono">{{ total_missed_weeks }}</div>
+    </div>
+    {% if attendance_is_mentor_task %}
+      <div class="stat-card {% if total_missing_attendance %}danger{% endif %}">
+        <div class="label">جلسه‌ی بدون حضور و غیاب</div>
+        <div class="value mono">{{ total_missing_attendance }}</div>
+      </div>
+    {% else %}
+      <div class="stat-card">
+        <div class="label">حضور و غیاب</div>
+        <div class="value" style="font-size:13px;">طبق تنظیمات، بر عهده‌ی استاد است</div>
+      </div>
+    {% endif %}
+  </div>
+
+  {% for r in summary %}
+    <div class="card section-gap">
+      <div class="card-title" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <span>{{ r.mentor.user.get_full_name|default:r.mentor.user.username }}</span>
+        <span style="display:flex; gap:8px; align-items:center;">
+          {% if r.days_since_activity is not None %}
+            <span class="cell-sub mono">
+              {% if r.days_since_activity == 0 %}امروز فعال بوده
+              {% elif r.days_since_activity == 1 %}آخرین فعالیت: دیروز
+              {% else %}آخرین فعالیت: {{ r.days_since_activity }} روز پیش{% endif %}
+            </span>
+          {% else %}
+            <span class="cell-sub mono">هنوز هیچ فعالیتی ثبت نشده</span>
+          {% endif %}
+          {% if r.outstanding_count %}
+            <span class="badge badge-danger">{{ r.outstanding_count }} مورد عقب‌افتاده</span>
+          {% else %}
+            <span class="badge badge-success">به‌روز</span>
+          {% endif %}
+        </span>
+      </div>
+
+      <div class="grid grid-3" style="margin-bottom:10px;">
+        <div class="stat-card">
+          <div class="label">کلاس‌های فعال</div>
+          <div class="value mono">{{ r.classes_count }}</div>
+        </div>
+        <div class="stat-card {% if r.missed_weeks %}warn{% endif %}">
+          <div class="label">گزارش هفتگی تکمیل‌شده</div>
+          <div class="value mono">{{ r.weeks_done }} / {{ r.weeks_due }}{% if r.weeks_percent is not None %} <span class="cell-sub">({{ r.weeks_percent }}٪)</span>{% endif %}</div>
+        </div>
+        {% if r.attendance_is_mentor_task %}
+          <div class="stat-card {% if r.missing_attendance %}warn{% endif %}">
+            <div class="label">حضور و غیاب ثبت‌شده</div>
+            <div class="value mono">{{ r.sessions_done }} / {{ r.sessions_due }}{% if r.sessions_percent is not None %} <span class="cell-sub">({{ r.sessions_percent }}٪)</span>{% endif %}</div>
+          </div>
+        {% endif %}
+      </div>
+
+      {% if r.missed_weeks %}
+        <div class="cell-sub" style="font-weight:700; margin-top:6px;">هفته‌های گزارشِ ثبت‌نشده</div>
+        {% for w in r.missed_weeks|slice:":8" %}
+          <div class="alert-row warn">
+            <span class="tag mono">هفته {{ w.week_index }}</span>
+            <span>
+              {{ w.school_class.name }} — {{ w.start|jalali:"m/d" }} تا {{ w.end|jalali:"m/d" }}
+              ({{ w.reported }} از {{ w.total }} دانش‌آموز ثبت شده)
+              {% if w.reopened %}<span class="badge badge-info">بازشده توسط مدیر</span>{% endif %}
+            </span>
+          </div>
+        {% endfor %}
+        {% if r.missed_weeks|length > 8 %}
+          <p class="cell-sub">و {{ r.missed_weeks|length|add:"-8" }} هفته‌ی دیگر…</p>
+        {% endif %}
+      {% endif %}
+
+      {% if r.missing_attendance %}
+        <div class="cell-sub" style="font-weight:700; margin-top:10px;">جلسات بدون حضور و غیاب</div>
+        {% for m in r.missing_attendance|slice:":8" %}
+          <div class="alert-row warn">
+            <span class="tag mono">{{ m.session.date|jalali:"m/d" }}</span>
+            <span>{{ m.school_class.name }}{% if m.session.topic %} — {{ m.session.topic }}{% endif %}</span>
+          </div>
+        {% endfor %}
+        {% if r.missing_attendance|length > 8 %}
+          <p class="cell-sub">و {{ r.missing_attendance|length|add:"-8" }} جلسه‌ی دیگر…</p>
+        {% endif %}
+      {% endif %}
+
+      {% if not r.missed_weeks and not r.missing_attendance %}
+        <div class="empty-state"><p>همه‌ی گزارش‌های هفتگی{% if r.attendance_is_mentor_task %} و حضور و غیاب‌ها{% endif %} تا الان تکمیل شده.</p></div>
+      {% endif %}
+    </div>
+  {% empty %}
+    <div class="empty-state section-gap"><p>هنوز منتور فعالی در سامانه ثبت نشده است.</p></div>
+  {% endfor %}
+{% endblock %}

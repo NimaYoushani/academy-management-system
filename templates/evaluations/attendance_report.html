@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}گزارش حضور و غیاب{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// attendance</span>
+      <h1>گزارش حضور و غیاب</h1>
+      <p class="desc">فهرست کامل رکوردهای حضور و غیاب، قابل فیلتر بر اساس دانش‌آموز، کلاس و وضعیت — {{ page_obj.paginator.count }} رکورد.</p>
+    </div>
+    <div class="page-head-actions">
+      <a href="{% url 'evaluations:report_charts' %}" class="btn btn-outline">نمودار گزارشات</a>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <form method="get">
+      <input type="text" name="q" class="form-input" placeholder="جستجوی نام دانش‌آموز…" value="{{ q }}" style="width:100%; max-width:180px;">
+      <select name="class" class="form-input">
+        <option value="">همه کلاس‌ها</option>
+        {% for c in classes %}<option value="{{ c.pk }}" {% if class_id == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+      </select>
+      <select name="student" class="form-input">
+        <option value="">همه دانش‌آموزان</option>
+        {% for s in students %}<option value="{{ s.pk }}" {% if student_id == s.pk|stringformat:"s" %}selected{% endif %}>{{ s.full_name }}</option>{% endfor %}
+      </select>
+      <select name="status" class="form-input">
+        <option value="">همه وضعیت‌ها</option>
+        {% for value, label in status_choices %}<option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="btn btn-outline btn-sm">اعمال فیلتر</button>
+      <a href="{% url 'evaluations:attendance_report' %}" class="btn btn-ghost btn-sm">پاک کردن</a>
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>دانش‌آموز</th><th>کلاس</th><th>تاریخ جلسه</th><th>وضعیت</th><th>تاخیر/خروج زودهنگام</th></tr>
+      </thead>
+      <tbody>
+        {% for rec in page_obj %}
+          <tr>
+            <td><a href="{% url 'students:detail' rec.student.pk %}" class="cell-primary">{{ rec.student.full_name }}</a></td>
+            <td>{{ rec.session.school_class.name }}</td>
+            <td class="mono">{{ rec.session.date|jalali:"Y/m/d" }}</td>
+            <td>
+              <span class="badge
+                {% if rec.status == 'present' %}badge-success
+                {% elif rec.status == 'late' %}badge-warn
+                {% elif rec.status == 'absent' %}badge-danger
+                {% elif rec.status == 'excused' %}badge-info
+                {% else %}badge-neutral{% endif %}">{{ rec.get_status_display }}</span>
+            </td>
+            <td class="cell-sub">
+              {% if rec.late_minutes %}{{ rec.late_minutes }} دقیقه تاخیر{% endif %}
+              {% if rec.early_leave_minutes %}{% if rec.late_minutes %} — {% endif %}{{ rec.early_leave_minutes }} دقیقه خروج زودهنگام{% endif %}
+              {% if not rec.late_minutes and not rec.early_leave_minutes %}—{% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5"><div class="empty-state"><p>رکوردی با این فیلترها یافت نشد.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.paginator.num_pages > 1 %}
+    <div class="pagination">
+      {% for i in page_obj.paginator.page_range %}
+        <a href="?page={{ i }}&q={{ q }}&class={{ class_id }}&student={{ student_id }}&status={{ status_filter }}"
+           class="{% if page_obj.number == i %}current{% endif %}">{{ i }}</a>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endblock %}

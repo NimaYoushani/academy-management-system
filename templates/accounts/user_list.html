@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}کاربران و نقش‌ها{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// users & roles</span>
+      <h1>کاربران و نقش‌ها</h1>
+      <p class="desc">همه‌ی حساب‌های کاربری سامانه — مدیر، استاد و منتور.</p>
+    </div>
+    <div class="page-head-actions">
+      <a href="{% url 'accounts:password_change' %}" class="btn btn-outline">تغییر رمز عبور من</a>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <form method="get">
+      <select name="role" class="form-input">
+        <option value="">همه نقش‌ها</option>
+        {% for value, label in role_choices %}
+          <option value="{{ value }}" {% if role == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-outline btn-sm">اعمال فیلتر</button>
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th class="gutter">#</th><th>نام کاربری</th><th>نام</th><th>نقش</th><th>وضعیت</th><th>تلاش ناموفق</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+          <tr>
+            <td class="gutter">{{ forloop.counter }}</td>
+            <td class="mono cell-primary">{{ u.username }}</td>
+            <td>{{ u.display_name }}</td>
+            <td>{{ u.get_role_display }}</td>
+            <td>
+              {% if u.is_locked %}<span class="badge badge-danger">قفل‌شده</span>
+              {% elif not u.is_active %}<span class="badge badge-neutral">غیرفعال</span>
+              {% else %}<span class="badge badge-success">فعال</span>{% endif %}
+            </td>
+            <td class="mono">{{ u.failed_login_attempts }}</td>
+            <td>
+              {% if u.is_locked %}
+                <form method="post" action="{% url 'accounts:user_unlock' u.pk %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-ghost btn-sm">باز کردن قفل</button>
+                </form>
+              {% elif u.role == "teacher" and u.teacher_profile %}
+                <a href="{% url 'accounts:teacher_edit' u.teacher_profile.pk %}" class="btn btn-ghost btn-sm">ویرایش</a>
+              {% elif u.role == "mentor" and u.mentor_profile %}
+                <a href="{% url 'accounts:mentor_edit' u.mentor_profile.pk %}" class="btn btn-ghost btn-sm">ویرایش</a>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7"><div class="empty-state"><p>کاربری یافت نشد.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

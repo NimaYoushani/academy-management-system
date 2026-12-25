@@ -1,0 +1,311 @@
+{% extends "base.html" %}
+{% block title %}{% if instance %}ویرایش کلاس{% else %}ایجاد کلاس جدید{% endif %}{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// class management</span>
+      <h1>{% if instance %}ویرایش {{ instance.name }}{% else %}ایجاد کلاس جدید{% endif %}</h1>
+      {% if not instance %}<p class="desc">پس از تکمیل مراحل، کلاس در وضعیت پیش‌نویس ثبت شده و منتظر تایید مدیر می‌ماند.</p>{% endif %}
+    </div>
+  </div>
+
+  {% if form.non_field_errors %}
+    <div class="messages">{% for e in form.non_field_errors %}<div class="msg error">{{ e }}</div>{% endfor %}</div>
+  {% endif %}
+
+  <form method="post" data-wizard class="form-card" style="max-width:920px;">
+    {% csrf_token %}
+
+    <div class="stepper">
+      <div class="step active"><span class="num">۱</span><span class="lbl">دوره و مشخصات</span></div>
+      <div class="step"><span class="num">۲</span><span class="lbl">انتخاب استاد</span></div>
+      <div class="step"><span class="num">۳</span><span class="lbl">انتخاب منتور</span></div>
+      <div class="step"><span class="num">۴</span><span class="lbl">دانش‌آموزان</span></div>
+      <div class="step"><span class="num">۵</span><span class="lbl">برنامه زمانی</span></div>
+    </div>
+
+    <!-- مرحله ۱: دوره و مشخصات کلاس -->
+    <div class="wizard-panel active">
+      <div class="form-section-title">مرحله ۱ — انتخاب دوره و مشخصات کلاس</div>
+      <div class="form-row single">
+        <div class="form-group">
+          <label class="form-label">نام کلاس <span class="req">*</span></label>
+          {{ form.name }}
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">دوره <span class="req">*</span></label>
+          {{ form.course }}
+        </div>
+        <div class="form-group">
+          <label class="form-label">ظرفیت</label>
+          {{ form.capacity }}
+        </div>
+      </div>
+      <div class="form-row" id="sessions">
+        <div class="form-group">
+          <label class="form-label">{{ form.extra_sessions.label }}</label>
+          {{ form.extra_sessions }}
+          {% if form.extra_sessions.errors %}<div class="form-error">{{ form.extra_sessions.errors.0 }}</div>{% endif %}
+          <p class="form-help">
+            برخی کلاس‌ها در تعداد جلساتِ پیش‌فرضِ دوره تمام نمی‌شوند. این عدد به تعداد
+            جلسات دوره اضافه می‌شود و با ثبت همین فرم، جلسات جدیدِ لازم خودکار ساخته
+            می‌شوند؛ جلسات از قبل ساخته‌شده دست‌نخورده می‌مانند.
+            {% if instance and instance.course %}
+              <br>
+              دوره «{{ instance.course.title }}»: {{ instance.course.sessions_count }} جلسه پیش‌فرض
+              — با احتساب {{ instance.extra_sessions }} جلسه‌ی اضافه، هدف فعلی
+              <strong>{{ instance.total_sessions_target }}</strong> جلسه است
+              ({{ instance.scheduled_sessions_count }} جلسه تا الان ساخته شده).
+            {% endif %}
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- مرحله ۲: استاد -->
+    <div class="wizard-panel">
+      <div class="form-section-title">مرحله ۲ — انتخاب استاد</div>
+      <div class="form-row single">
+        <div class="form-group">
+          <label class="form-label">استاد کلاس</label>
+          {{ form.teacher }}
+        </div>
+      </div>
+    </div>
+
+    <!-- مرحله ۳: منتور -->
+    <div class="wizard-panel">
+      <div class="form-section-title">مرحله ۳ — انتخاب منتور</div>
+      <div class="form-row single">
+        <div class="form-group">
+          <label class="form-label">منتور کلاس</label>
+          {{ form.mentor }}
+        </div>
+      </div>
+    </div>
+
+    <!-- مرحله ۴: دانش‌آموزان -->
+    <div class="wizard-panel">
+      <div class="form-section-title">مرحله ۴ — انتخاب دانش‌آموزان</div>
+      <div class="form-group" style="margin-bottom:12px;">
+        <label class="form-label">جستجوی دانش‌آموز</label>
+        <input type="text" id="student-search" class="form-input" placeholder="نام یا شماره تماس دانش‌آموز را تایپ کنید…" style="max-width:360px;">
+      </div>
+      <p id="selected-students-count" class="form-help" style="margin-bottom:8px; font-weight:700;">هیچ دانش‌آموزی انتخاب نشده</p>
+      <div id="selected-students-summary" class="student-pill-list"></div>
+      <div class="checkbox-grid" id="student-checkbox-grid">
+        {% for checkbox in form.students %}
+          <label class="checkbox-tile" data-search="{{ checkbox.choice_label|lower }}" data-student-id="{{ checkbox.data.value }}" data-student-label="{{ checkbox.choice_label }}">
+            {{ checkbox.tag }} <span>{{ checkbox.choice_label }}</span>
+          </label>
+        {% empty %}
+          <span class="form-help">دانش‌آموز تاییدشده‌ای برای انتخاب وجود ندارد.</span>
+        {% endfor %}
+      </div>
+      <p id="student-search-empty" class="form-help" style="display:none; margin-top:10px;">هیچ دانش‌آموزی با این جستجو پیدا نشد.</p>
+    </div>
+
+    <!-- مرحله ۵: برنامه زمانی -->
+    <div class="wizard-panel">
+      <div class="form-section-title">مرحله ۵ — ثبت برنامه زمانی</div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-title" style="display:flex; justify-content:space-between; align-items:center;">
+          <span>پیشنهاد خودکار زمان (بر اساس زمان آزاد استاد و منتور)</span>
+          <button type="button" id="suggest-times-btn" class="btn btn-outline btn-sm">دریافت پیشنهاد</button>
+        </div>
+        <div id="suggest-times-results" class="cell-sub">استاد و منتور را از مراحل قبل انتخاب کنید، سپس روی «دریافت پیشنهاد» بزنید.</div>
+      </div>
+
+      <div class="form-group" style="margin-bottom:16px;">
+        <label class="form-label">روزهای برگزاری <span class="req">*</span></label>
+        <div class="weekday-picker">
+          {% for checkbox in form.weekdays %}
+            <label>{{ checkbox.tag }} <span>{{ checkbox.choice_label }}</span></label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!--
+        هر روز هفته ساعت شروع/پایان مخصوص به خودش دارد (نه یک ساعت مشترک برای کل
+        هفته) — چون ممکن است مثلاً دوشنبه‌ها ۱۵ تا ۱۶:۳۰ و چهارشنبه‌ها ۱۸ تا ۱۹:۳۰
+        باشد. فقط ردیف روزهایی که در بالا تیک خورده‌اند نشان داده می‌شود (با جاوااسکریپت
+        پایین صفحه)؛ بقیه از قبل در DOM هستند ولی مخفی‌اند تا اگر بعداً آن روز هم
+        تیک خورد، مقدار قبلی‌اش (در حالت ویرایش) از دست نرود.
+      -->
+      <div id="weekday-time-rows" style="margin-bottom:16px;">
+        {% for row in weekday_time_fields %}
+          <div class="form-row weekday-time-row" data-weekday-row="{{ row.code }}" style="display:none;">
+            <div class="form-group">
+              <label class="form-label">ساعت شروع {{ row.label }}</label>
+              {{ row.start_field }}
+              {% if row.start_field.errors %}<div class="form-error">{{ row.start_field.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="form-group">
+              <label class="form-label">ساعت پایان {{ row.label }}</label>
+              {{ row.end_field }}
+              {% if row.end_field.errors %}<div class="form-error">{{ row.end_field.errors.0 }}</div>{% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">تاریخ شروع</label>
+          {{ form.start_date }}
+        </div>
+        <div class="form-group">
+          <label class="form-label">تاریخ پایان</label>
+          {{ form.end_date }}
+        </div>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="button" class="btn btn-outline" data-wizard-prev>مرحله قبل</button>
+      <button type="button" class="btn btn-primary" data-wizard-next>مرحله بعد</button>
+      <button type="submit" class="btn btn-primary" data-wizard-submit style="display:none;">
+        {% if instance %}ذخیره تغییرات{% else %}ثبت کلاس{% endif %}
+      </button>
+      <a href="{% url 'classes:list' %}" class="btn btn-ghost">انصراف</a>
+    </div>
+  </form>
+
+  <script>
+    (function () {
+      const grid = document.getElementById('student-checkbox-grid');
+      if (!grid) return;
+      const search = document.getElementById('student-search');
+      const summary = document.getElementById('selected-students-summary');
+      const countLabel = document.getElementById('selected-students-count');
+      const emptyMsg = document.getElementById('student-search-empty');
+      const tiles = Array.from(grid.querySelectorAll('.checkbox-tile'));
+
+      function refreshSummary() {
+        const checked = tiles.filter(function (t) { return t.querySelector('input').checked; });
+        summary.innerHTML = '';
+        checked.forEach(function (t) {
+          const pill = document.createElement('span');
+          pill.className = 'student-pill is-done';
+          const label = document.createElement('span');
+          label.textContent = t.dataset.studentLabel;
+          const removeBtn = document.createElement('button');
+          removeBtn.type = 'button';
+          removeBtn.setAttribute('aria-label', 'حذف از لیست انتخاب');
+          removeBtn.textContent = '×';
+          removeBtn.style.cssText = 'border:none;background:none;cursor:pointer;color:inherit;font-weight:700;padding:0;line-height:1;';
+          removeBtn.addEventListener('click', function () {
+            t.querySelector('input').checked = false;
+            refreshSummary();
+          });
+          pill.appendChild(label);
+          pill.appendChild(removeBtn);
+          summary.appendChild(pill);
+        });
+
+        const capacityInput = document.getElementById('id_capacity');
+        const capacity = capacityInput ? parseInt(capacityInput.value || '0', 10) : 0;
+        if (checked.length === 0) {
+          countLabel.textContent = 'هیچ دانش‌آموزی انتخاب نشده';
+        } else if (capacity) {
+          countLabel.textContent = checked.length + ' دانش‌آموز انتخاب شده از ظرفیت ' + capacity;
+        } else {
+          countLabel.textContent = checked.length + ' دانش‌آموز انتخاب شده';
+        }
+        countLabel.style.color = (capacity && checked.length > capacity) ? 'var(--danger)' : '';
+      }
+
+      tiles.forEach(function (t) {
+        t.querySelector('input').addEventListener('change', refreshSummary);
+      });
+
+      if (search) {
+        search.addEventListener('input', function () {
+          const q = search.value.trim().toLowerCase();
+          let visibleCount = 0;
+          tiles.forEach(function (t) {
+            const match = !q || t.dataset.search.indexOf(q) !== -1;
+            t.style.display = match ? '' : 'none';
+            if (match) visibleCount++;
+          });
+          emptyMsg.style.display = (q && visibleCount === 0) ? '' : 'none';
+        });
+      }
+
+      refreshSummary();
+    })();
+  </script>
+
+  <script>
+    (function () {
+      // نمایش/پنهان‌کردن ردیف ساعت هر روز، دقیقاً هم‌گام با تیک‌خوردن آن روز در
+      // چک‌باکس‌های «روزهای برگزاری» — هم در بارگذاری اولیه (حالت ویرایش) و هم
+      // با هر تغییر کاربر.
+      const dayCheckboxes = Array.from(document.querySelectorAll('input[name="weekdays"]'));
+      function syncWeekdayRows() {
+        dayCheckboxes.forEach(function (cb) {
+          const row = document.querySelector('.weekday-time-row[data-weekday-row="' + cb.value + '"]');
+          if (row) row.style.display = cb.checked ? '' : 'none';
+        });
+      }
+      dayCheckboxes.forEach(function (cb) { cb.addEventListener('change', syncWeekdayRows); });
+      syncWeekdayRows();
+    })();
+  </script>
+
+  <script>
+    (function () {
+      const btn = document.getElementById('suggest-times-btn');
+      const results = document.getElementById('suggest-times-results');
+      if (!btn) return;
+      btn.addEventListener('click', function () {
+        const teacherId = document.getElementById('id_teacher').value;
+        const mentorId = document.getElementById('id_mentor').value;
+        if (!teacherId) {
+          results.textContent = 'ابتدا استاد کلاس را در مرحله ۲ انتخاب کنید.';
+          return;
+        }
+        results.textContent = 'در حال دریافت پیشنهاد...';
+        const url = '{% url "classes:suggest_times_api" %}?teacher=' + encodeURIComponent(teacherId) +
+          (mentorId ? '&mentor=' + encodeURIComponent(mentorId) : '');
+        fetch(url).then(r => r.json()).then(data => {
+          if (!data.suggestions || data.suggestions.length === 0) {
+            results.textContent = 'بر اساس زمان‌های آزاد ثبت‌شده، پیشنهادی بدون تداخل پیدا نشد. برنامه را به‌صورت دستی ثبت کنید.';
+            return;
+          }
+          results.innerHTML = '';
+          const hint = document.createElement('div');
+          hint.className = 'cell-sub';
+          hint.style.marginBottom = '6px';
+          hint.textContent = 'روی هر پیشنهاد بزنید تا همان روز تیک بخورد و ساعتش پر شود — می‌توانید از چند روز مختلف، پیشنهادهای متفاوت انتخاب کنید:';
+          results.appendChild(hint);
+          data.suggestions.forEach(function (s) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'btn btn-outline btn-sm';
+            b.style.margin = '4px';
+            b.textContent = s.weekday_label + ' ' + s.start_time + '-' + s.end_time;
+            b.addEventListener('click', function () {
+              // این پیشنهاد فقط مربوط به همین یک روز است؛ ساعتش را در فیلدهای
+              // مخصوص همان روز (نه یک فیلد مشترک) پر می‌کنیم تا روزهای دیگر که
+              // از قبل ساعت جداگانه‌ی خودشان را دارند، دست‌نخورده بمانند.
+              const cb = document.querySelector('input[name="weekdays"][value="' + s.weekday + '"]');
+              if (cb) { cb.checked = true; cb.dispatchEvent(new Event('change')); }
+              const startInput = document.getElementById('id_time_' + s.weekday + '_start');
+              const endInput = document.getElementById('id_time_' + s.weekday + '_end');
+              if (startInput) startInput.value = s.start_time;
+              if (endInput) endInput.value = s.end_time;
+            });
+            results.appendChild(b);
+          });
+        }).catch(function () {
+          results.textContent = 'خطا در دریافت پیشنهاد.';
+        });
+      });
+    })();
+  </script>
+{% endblock %}

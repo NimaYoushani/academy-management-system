@@ -1,0 +1,102 @@
+{% extends "mentor_panel/base_mentor.html" %}
+{% block title %}ثبت گزارش هفتگی — {{ school_class.name }}{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// weekly report — هفته {{ week_index }} از {{ total_weeks }}</span>
+      <h1>{{ school_class.name }} — هفته {{ week_index }}</h1>
+      <p class="desc">
+        بازه: {{ week_start|jalali:"Y/m/d" }} تا {{ week_end|jalali:"Y/m/d" }}
+        {% if status == "unlocked" %}· <span class="badge badge-warn">بازشده توسط مدیر</span>{% else %}· <span class="badge badge-success">هفته جاری</span>{% endif %}
+      </p>
+    </div>
+    <div class="page-head-actions">
+      <a href="{% url 'mentor_panel:weekly_report_weeks' school_class.pk %}" class="btn btn-outline btn-sm">لیست هفته‌ها</a>
+    </div>
+  </div>
+
+  {% if students_total %}
+    <div class="progress-track">
+      <div class="progress-fill" style="width: {% widthratio reported_count students_total 100 %}%;"></div>
+    </div>
+  {% endif %}
+
+  <div class="student-pill-list">
+    {% for s in students %}
+      <a href="?student={{ s.pk }}" class="student-pill {% if s.pk == student.pk %}is-current{% elif s.pk in reported_ids %}is-done{% endif %}">
+        {% if s.pk in reported_ids %}✓ {% endif %}{{ s.full_name }}
+      </a>
+    {% endfor %}
+  </div>
+
+  <form method="post" class="form-card">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="save">
+    <input type="hidden" name="student_id" value="{{ student.pk }}">
+
+    <div class="form-section-title">
+      دانش‌آموز {{ position }} از {{ students_total }} — {{ student.full_name }}
+      {% if is_edit %}<span class="badge badge-neutral">در حال ویرایش گزارش قبلی</span>{% endif %}
+      {% if prev_scores %}
+        <button type="button" class="btn btn-outline btn-sm" id="copy-prev-week-btn" style="margin-inline-start:10px;">
+          کپی نمرات از هفته قبل
+        </button>
+      {% endif %}
+    </div>
+
+    {% for question, field in form.question_fields %}
+      <div class="form-row single">
+        <div class="form-group">
+          <label class="form-label">{{ question.text }}</label>
+          <div class="score-picker">
+            {% for radio in field %}
+              <label class="{% if radio.data.value == 'na' %}score-pick-na{% endif %}">
+                {{ radio.tag }}
+                <span>{{ radio.choice_label }}</span>
+              </label>
+            {% endfor %}
+          </div>
+          {% if field.errors %}<div class="form-error">{{ field.errors.0 }}</div>{% endif %}
+        </div>
+      </div>
+    {% endfor %}
+
+    <div class="form-section-title">توضیحات تکمیلی</div>
+    <div class="form-row single">
+      <div class="form-group">
+        {{ form.notes }}
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">ثبت و ادامه</button>
+      <a href="{% url 'mentor_panel:weekly_report_weeks' school_class.pk %}" class="btn btn-ghost">انصراف</a>
+    </div>
+  </form>
+
+  {% if prev_scores %}
+    {{ prev_scores|json_script:"prev-week-scores" }}
+    <script>
+      (function () {
+        var btn = document.getElementById("copy-prev-week-btn");
+        var form = document.querySelector(".form-card");
+        if (!btn || !form) return;
+        var data = JSON.parse(document.getElementById("prev-week-scores").textContent);
+        btn.addEventListener("click", function () {
+          Object.keys(data).forEach(function (name) {
+            if (name === "notes") {
+              var notesField = form.querySelector('[name="notes"]');
+              if (notesField && !notesField.value) notesField.value = data.notes;
+              return;
+            }
+            var radio = form.querySelector('input[name="' + name + '"][value="' + data[name] + '"]');
+            if (radio) radio.checked = true;
+          });
+          btn.textContent = "کپی شد ✓";
+          btn.disabled = true;
+        });
+      })();
+    </script>
+  {% endif %}
+{% endblock %}

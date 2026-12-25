@@ -1,0 +1,96 @@
+{% extends "mentor_panel/base_mentor.html" %}
+{% block title %}داشبورد منتور{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// mentor dashboard</span>
+      <h1>سلام {{ request.user.first_name|default:request.user.username }}، خوش آمدید</h1>
+      <p class="desc">وضعیت کلاس‌ها و دانش‌آموزان تحت پیگیری شما.</p>
+    </div>
+    <div class="page-head-actions">
+      <a href="{% url 'mentor_panel:class_list' %}" class="btn btn-primary">مشاهده کلاس‌های من</a>
+    </div>
+  </div>
+
+  <div class="grid grid-4">
+    <div class="stat-card">
+      <div class="label">کلاس‌های فعال</div>
+      <div class="value mono">{{ classes_count }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">دانش‌آموزان تحت پیگیری</div>
+      <div class="value mono">{{ students_count }}</div>
+    </div>
+    <div class="stat-card danger">
+      <div class="label">نیازمند پیگیری (افت)</div>
+      <div class="value mono">{{ needs_followup_count }}</div>
+    </div>
+    <div class="stat-card info">
+      <div class="label">در روند رشد</div>
+      <div class="value mono">{{ growing_count }}</div>
+    </div>
+  </div>
+
+  <div class="grid grid-2 section-gap">
+    <div class="card">
+      <div class="card-title">فعالیت‌های هفته‌های باز</div>
+      <div class="alert-row {% if missing_reports %}warn{% else %}info{% endif %}">
+        <span class="tag">{% if missing_reports %}هشدار{% else %}اطلاع{% endif %}</span>
+        <span>{{ missing_reports|length }} دانش‌آموز هنوز در هفته جاری کلاسشان گزارش ندارند.</span>
+      </div>
+      {% if reopened_weeks %}
+        <div class="alert-row warn">
+          <span class="tag">بازشده</span>
+          <span>{{ reopened_weeks|length }} هفته‌ی گذشته توسط مدیر برایتان دوباره باز شده و هنوز تکمیل نشده است.</span>
+        </div>
+      {% endif %}
+      <div class="alert-row {% if unlogged_attendance %}warn{% else %}info{% endif %}">
+        <span class="tag">{% if unlogged_attendance %}هشدار{% else %}اطلاع{% endif %}</span>
+        <span>{{ unlogged_attendance|length }} جلسه امروز حضور و غیاب کامل ثبت نشده.</span>
+      </div>
+      <div class="alert-row info">
+        <span class="tag">اطلاع</span>
+        <span>{{ pending_equipment|length }} درخواست تجهیزات در انتظار تصمیم مدیر.</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">جلسات پیش رو</div>
+      {% for s in upcoming_sessions %}
+        <div class="alert-row">
+          <span class="tag mono">{{ s.date|jalali:"m/d" }}</span>
+          <span>{{ s.school_class.name }} — {{ s.topic|default:"بدون موضوع" }}</span>
+        </div>
+      {% empty %}
+        <div class="empty-state"><p>جلسه‌ی پیش‌رویی ثبت نشده است.</p></div>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% if missing_reports %}
+    <div class="card section-gap">
+      <div class="card-title">دانش‌آموزان بدون گزارش این هفته</div>
+      {% for item in missing_reports %}
+        <div class="alert-row with-action warn">
+          <span class="tag">پیگیری</span>
+          <span class="msg-text">{{ item.student.full_name }} — {{ item.school_class.name }} (هفته {{ item.week_index }})</span>
+          <span class="msg-action"><a href="{% url 'mentor_panel:weekly_report_week' item.school_class.pk item.week_index %}?student={{ item.student.pk }}" class="btn btn-ghost btn-sm">ثبت گزارش</a></span>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {% if reopened_weeks %}
+    <div class="card section-gap">
+      <div class="card-title">هفته‌های بازشده توسط مدیر</div>
+      {% for item in reopened_weeks %}
+        <div class="alert-row with-action warn">
+          <span class="tag">بازشده</span>
+          <span class="msg-text">{{ item.school_class.name }} — هفته {{ item.week_index }}</span>
+          <span class="msg-action"><a href="{% url 'mentor_panel:weekly_report_week' item.school_class.pk item.week_index %}" class="btn btn-ghost btn-sm">تکمیل گزارش</a></span>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endblock %}

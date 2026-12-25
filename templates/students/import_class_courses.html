@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}دوره کلاس‌های جدید{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// import class courses</span>
+      <h1>دوره هر کلاس تازه را مشخص کنید</h1>
+      <p class="desc">
+        {{ new_class_names|length }} نام کلاس در فایل شما جدید است (در سیستم وجود ندارد) و باید مشخص کنید هرکدام زیر
+        کدام دوره ساخته شود.
+        {% if existing_count %}
+          {{ existing_count }} نام کلاس دیگر از قبل در سیستم موجود است و دانش‌آموزان مربوطه خودکار به همان کلاس‌های
+          موجود اضافه می‌شوند.
+        {% endif %}
+      </p>
+    </div>
+  </div>
+
+  <form method="post" class="form-card" style="max-width:600px;">
+    {% csrf_token %}
+    <input type="hidden" name="assign_class_courses" value="1">
+    <input type="hidden" name="valid_data" value="{{ valid_data }}">
+    <input type="hidden" name="errors_data" value="{{ errors_data }}">
+    <input type="hidden" name="class_names" value="{{ class_names_data }}">
+
+    {% if courses %}
+      <div class="form-row single" style="margin-bottom:16px;">
+        <label for="quick_course" style="display:block; margin-bottom:6px;">انتخاب سریع برای همه</label>
+        <select id="quick_course" class="form-input" onchange="
+          document.querySelectorAll('select[name^=course_idx_]').forEach(function(s){ s.value = this.value; }.bind(this));
+        ">
+          <option value="">— جداگانه انتخاب می‌کنم —</option>
+          {% for c in courses %}
+            <option value="{{ c.id }}">همه: {{ c.title }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    {% endif %}
+
+    {% for name in new_class_names %}
+      <div class="form-row single" style="align-items:center; display:flex; gap:12px; margin-bottom:12px;">
+        <div style="min-width:190px;">{{ name }}</div>
+        <select name="course_idx_{{ forloop.counter0 }}" class="form-input">
+          <option value="">— نادیده گرفته شود (کلاس ساخته نشود) —</option>
+          {% for c in courses %}
+            <option value="{{ c.id }}">{{ c.title }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    {% endfor %}
+
+    <div class="form-help" style="margin-bottom:16px;">
+      اگر برای نامی دوره انتخاب نکنید، کلاسی برایش ساخته نمی‌شود؛ دانش‌آموزان مربوط به آن نام همچنان ثبت می‌شوند ولی
+      به هیچ کلاسی تخصیص نمی‌یابند (بعداً می‌توانید دستی این کار را انجام دهید).
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">ادامه و پیش‌نمایش</button>
+      <a href="{% url 'students:import' %}" class="btn btn-ghost">انصراف</a>
+    </div>
+  </form>
+{% endblock %}

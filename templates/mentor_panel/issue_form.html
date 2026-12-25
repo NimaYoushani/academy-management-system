@@ -1,0 +1,29 @@
+{% extends "mentor_panel/base_mentor.html" %}
+{% block title %}ثبت مشکل{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// student issue</span>
+      <h1>ثبت مشکل — {{ student.full_name }}</h1>
+    </div>
+  </div>
+
+  <form method="post" class="form-card">
+    {% csrf_token %}
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">نوع مشکل</label>{{ form.issue_type }}</div>
+      <div class="form-group"><label class="form-label">شدت مشکل</label>{{ form.severity }}</div>
+    </div>
+    <div class="form-row single">
+      <div class="form-group"><label class="form-label">توضیحات</label>{{ form.description }}</div>
+    </div>
+    <div class="form-row single">
+      <div class="form-group"><label class="form-label">پیشنهاد راهکار</label>{{ form.suggestion }}</div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">ثبت مشکل</button>
+      <a href="{% url 'mentor_panel:student_detail' student.pk %}" class="btn btn-ghost">انصراف</a>
+    </div>
+  </form>
+{% endblock %}

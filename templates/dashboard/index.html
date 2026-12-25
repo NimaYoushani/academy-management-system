@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}داشبورد مدیریت — {{ school_settings.name }}{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// dashboard</span>
+      <h1>سلام {{ request.user.first_name|default:request.user.username }}، خوش آمدید</h1>
+      <p class="desc">نمای کلی وضعیت آموزشگاه در یک نگاه.</p>
+    </div>
+    <div class="page-head-actions" style="align-items:center;">
+      <div class="live-clock" id="live-clock-widget">
+        <div class="live-clock-time mono" id="live-clock-time">--:--:--</div>
+        <div class="live-clock-date">{{ today|jalali:"l، d M Y" }}</div>
+      </div>
+      <a href="{% url 'students:create' %}" class="btn btn-outline">+ دانش‌آموز جدید</a>
+      <a href="{% url 'classes:create' %}" class="btn btn-primary">+ ایجاد کلاس</a>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const el = document.getElementById('live-clock-time');
+      if (!el) return;
+      function tick() {
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        el.textContent = pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+      }
+      tick();
+      setInterval(tick, 1000);
+    })();
+  </script>
+
+  <div class="grid grid-4">
+    <div class="stat-card">
+      <div class="label">کل دانش‌آموزان</div>
+      <div class="value mono">{{ stats.students_total }}</div>
+      <div class="foot">{{ stats.students_active }} فعال · {{ stats.students_inactive }} غیرفعال</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">کلاس‌های فعال</div>
+      <div class="value mono">{{ stats.classes_active }}</div>
+      <div class="foot">{{ stats.classes_finished }} پایان‌یافته</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">دوره‌ها</div>
+      <div class="value mono">{{ stats.courses_count }}</div>
+      <div class="foot">دوره فعال</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">اساتید و منتورها</div>
+      <div class="value mono">{{ stats.teachers_count }}<small> / {{ stats.mentors_count }}</small></div>
+      <div class="foot">استاد / منتور فعال</div>
+    </div>
+  </div>
+
+  <div class="grid grid-2 section-gap">
+    <div class="card">
+      <div class="card-title">روند ثبت‌نام دانش‌آموزان — ۶ ماه اخیر</div>
+      {% if enrollment_chart %}
+        <svg viewBox="0 0 {{ enrollment_chart.width }} {{ enrollment_chart.height }}" class="bar-chart">
+          <line x1="0" y1="{{ enrollment_chart.baseline_y }}" x2="{{ enrollment_chart.width }}" y2="{{ enrollment_chart.baseline_y }}" class="bar-chart-baseline"/>
+          {% for b in enrollment_chart.bars %}
+            <rect x="{{ b.x }}" y="{{ b.y }}" width="{{ b.width }}" height="{{ b.height }}" rx="3" fill="var(--accent)">
+              <title>{{ b.label }} — {{ b.value }} دانش‌آموز</title>
+            </rect>
+            <text x="{{ b.label_x }}" y="{{ enrollment_chart.height }}" class="bar-chart-label">{{ b.label }}</text>
+            <text x="{{ b.label_x }}" y="{{ b.y }}" dy="-4" class="bar-chart-value">{{ b.value }}</text>
+          {% endfor %}
+        </svg>
+      {% else %}
+        <div class="empty-state"><div class="glyph"></div><p>هنوز داده‌ی کافی برای رسم روند ثبت‌نام وجود ندارد.</p></div>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card-title">روند میانگین عملکرد آموزشگاه — ۱۰ هفته اخیر</div>
+      {% if performance_chart %}
+        <svg viewBox="0 0 {{ performance_chart.width }} {{ performance_chart.height }}" class="progress-chart">
+          <path d="{{ performance_chart.path }}" fill="none" stroke="var(--accent)" stroke-width="2"/>
+          {% for d in performance_chart.dots %}
+            <circle cx="{{ d.x }}" cy="{{ d.y }}" r="3" fill="var(--accent)"><title>هفته {{ d.label }} — میانگین {{ d.value }} از ۱۰</title></circle>
+          {% endfor %}
+        </svg>
+        <div class="cell-sub" style="display:flex; justify-content:space-between;">
+          <span>هفته {{ performance_chart.first_label }}</span><span>هفته {{ performance_chart.last_label }}</span>
+        </div>
+      {% else %}
+        <div class="empty-state"><div class="glyph"></div><p>هنوز گزارش هفتگی کافی برای رسم روند عملکرد ثبت نشده است.</p></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="grid grid-2 section-gap">
+    <div class="card">
+      <div class="card-title">وضعیت آموزشی</div>
+      <div class="grid grid-2">
+        <div class="stat-card info">
+          <div class="label">میانگین عملکرد</div>
+          <div class="value mono">{% if academic.avg_performance %}{{ academic.avg_performance }}{% else %}—{% endif %}</div>
+          <div class="foot">از ۱۰۰</div>
+        </div>
+        <div class="stat-card danger">
+          <div class="label">دانش‌آموزان دارای هشدار</div>
+          <div class="value mono">{{ academic.declining_students }}</div>
+          <div class="foot">مشکل با شدت بالا</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">امتحانات پیش رو</div>
+          <div class="value mono">{{ academic.upcoming_exams }}</div>
+          <div class="foot">در آینده نزدیک</div>
+        </div>
+        <div class="stat-card warn">
+          <div class="label">درخواست‌های تجهیزات</div>
+          <div class="value mono">{{ equipment_stats.pending_requests }}</div>
+          <div class="foot">در انتظار تصمیم</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">وضعیت تجهیزات</div>
+      <div class="grid grid-2">
+        <div class="stat-card">
+          <div class="label">کل تجهیزات</div>
+          <div class="value mono">{{ equipment_stats.total }}</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">موجود در انبار</div>
+          <div class="value mono">{{ equipment_stats.available }}</div>
+        </div>
+        <div class="stat-card info">
+          <div class="label">خارج شده</div>
+          <div class="value mono">{{ equipment_stats.out }}</div>
+        </div>
+        <div class="stat-card danger">
+          <div class="label">خراب</div>
+          <div class="value mono">{{ equipment_stats.broken }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card section-gap">
+    <div class="card-title">
+      هشدارها
+      <a href="{% url 'core:draft_inbox' %}" class="see-all">مشاهده صندوق تایید ←</a>
+    </div>
+    {% for alert in alerts %}
+      <div class="alert-row {{ alert.level }}">
+        <span class="tag">{% if alert.level == 'danger' %}بحرانی{% elif alert.level == 'warn' %}هشدار{% else %}اطلاع{% endif %}</span>
+        <span>{{ alert.text }}</span>
+      </div>
+    {% endfor %}
+  </div>
+{% endblock %}

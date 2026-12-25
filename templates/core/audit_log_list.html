@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}لاگ فعالیت‌ها{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// audit log</span>
+      <h1>لاگ فعالیت کاربران</h1>
+      <p class="desc">تاریخچه‌ی کامل و غیرقابل‌ویرایش فعالیت‌های ثبت‌شده در سامانه.</p>
+    </div>
+    <div class="page-head-actions">
+      <a href="{% url 'audit:log_export' %}?{{ querystring }}" class="btn btn-outline">خروجی CSV</a>
+    </div>
+  </div>
+
+  <div class="grid grid-3">
+    <div class="stat-card">
+      <div class="label">فعالیت امروز</div>
+      <div class="value mono">{{ stats.today_count }}</div>
+    </div>
+    <div class="stat-card {% if stats.failed_logins_today %}danger{% endif %}">
+      <div class="label">ورود ناموفق امروز</div>
+      <div class="value mono">{{ stats.failed_logins_today }}</div>
+    </div>
+    <div class="stat-card info">
+      <div class="label">مجموع لاگ‌ها</div>
+      <div class="value mono">{{ stats.total_count }}</div>
+    </div>
+  </div>
+
+  <div class="filter-bar section-gap">
+    <form method="get">
+      <input type="text" name="q" class="form-input" placeholder="جستجو در شیء یا توضیحات…" value="{{ filters.q }}" style="width:100%; max-width:200px;">
+      <select name="user" class="form-input">
+        <option value="">همه کاربران</option>
+        {% for u in user_choices %}
+          <option value="{{ u.pk }}" {% if filters.user == u.pk|stringformat:"s" %}selected{% endif %}>{{ u.username }}</option>
+        {% endfor %}
+      </select>
+      <select name="role" class="form-input">
+        <option value="">همه نقش‌ها</option>
+        {% for value, label in role_choices %}
+          <option value="{{ value }}" {% if filters.role == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <select name="action" class="form-input">
+        <option value="">همه عملیات‌ها</option>
+        {% for value, label in action_choices %}
+          <option value="{{ value }}" {% if filters.action == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <select name="section" class="form-input">
+        <option value="">همه بخش‌ها</option>
+        {% for s in section_choices %}
+          <option value="{{ s }}" {% if filters.section == s %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+      <select name="status" class="form-input">
+        <option value="">همه وضعیت‌ها</option>
+        {% for value, label in status_choices %}
+          <option value="{{ value }}" {% if filters.status == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <input type="date" name="date_from" class="form-input" value="{{ filters.date_from }}" style="width:150px;" title="از تاریخ">
+      <input type="date" name="date_to" class="form-input" value="{{ filters.date_to }}" style="width:150px;" title="تا تاریخ">
+      <button type="submit" class="btn btn-outline btn-sm">اعمال فیلتر</button>
+      <a href="{% url 'audit:log_list' %}" class="btn btn-ghost btn-sm">پاک کردن</a>
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>تاریخ و ساعت</th><th>کاربر</th><th>نقش</th><th>عملیات</th><th>بخش</th><th>شیء</th><th>وضعیت</th><th>IP</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in page_obj %}
+          <tr>
+            <td class="mono">{{ log.created_at|jalali:"Y/m/d H:i" }}</td>
+            <td>{{ log.user.username|default:"—" }}</td>
+            <td>{{ log.role_label }}</td>
+            <td>{{ log.action_label }}</td>
+            <td>{{ log.section|default:"—" }}</td>
+            <td class="cell-sub">{{ log.object_repr|default:"—" }}{% if log.description %} — {{ log.description }}{% endif %}</td>
+            <td>
+              {% if log.status == "success" %}<span class="badge badge-success">موفق</span>
+              {% else %}<span class="badge badge-danger">ناموفق</span>{% endif %}
+            </td>
+            <td class="mono">{{ log.ip_address|default:"—" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="8"><div class="empty-state"><div class="glyph">[ ]</div><p>لاگی با این مشخصات یافت نشد.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.paginator.num_pages > 1 %}
+    <div class="pagination">
+      {% for i in page_obj.paginator.page_range %}
+        <a href="?{{ querystring }}&page={{ i }}" class="{% if page_obj.number == i %}current{% endif %}">{{ i }}</a>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endblock %}

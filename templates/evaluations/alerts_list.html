@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}هشدار افت و رشد دانش‌آموزان{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// student alerts</span>
+      <h1>هشدار افت و رشد دانش‌آموزان</h1>
+      <p class="desc">بر اساس روند نمرات هفتگی گزارش منتور و قوانین تعریف‌شده در تنظیمات آموزشگاه.</p>
+    </div>
+    <div class="page-head-actions">
+      <a href="{% url 'settings:settings_edit' %}" class="btn btn-outline">تنظیم قوانین هشدار</a>
+    </div>
+  </div>
+
+  <div class="grid grid-4">
+    <div class="stat-card danger">
+      <div class="label">افت شدید</div>
+      <div class="value mono">{{ counts.severe_decline|default:0 }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">افت ملایم</div>
+      <div class="value mono">{{ counts.mild_decline|default:0 }}</div>
+    </div>
+    <div class="stat-card info">
+      <div class="label">رشد چشمگیر</div>
+      <div class="value mono">{{ counts.strong_growth|default:0 }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">رشد ملایم</div>
+      <div class="value mono">{{ counts.mild_growth|default:0 }}</div>
+    </div>
+  </div>
+
+  <div class="filter-bar section-gap">
+    <form method="get">
+      <select name="status" class="form-input">
+        <option value="">افت یا رشد (پیش‌فرض)</option>
+        {% for value, label in alert_labels.items %}
+          <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-outline btn-sm">اعمال فیلتر</button>
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th class="gutter">#</th><th>دانش‌آموز</th><th>کلاس فعلی</th><th>وضعیت</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for student, status, label in results %}
+          <tr>
+            <td class="gutter">{{ forloop.counter }}</td>
+            <td><a href="{% url 'students:detail' student.pk %}" class="cell-primary">{{ student.full_name }}</a></td>
+            <td>{{ student.current_class|default:"—" }}</td>
+            <td>
+              {% if status == "severe_decline" %}<span class="badge badge-danger">{{ label }}</span>
+              {% elif status == "mild_decline" %}<span class="badge badge-warn">{{ label }}</span>
+              {% elif status == "strong_growth" %}<span class="badge badge-info">{{ label }}</span>
+              {% elif status == "mild_growth" %}<span class="badge badge-success">{{ label }}</span>
+              {% else %}<span class="badge badge-neutral">{{ label }}</span>{% endif %}
+            </td>
+            <td><a href="{% url 'students:detail' student.pk %}" class="btn btn-ghost btn-sm">مشاهده روند</a></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5"><div class="empty-state"><div class="glyph">[ ]</div><p>در حال حاضر دانش‌آموزی با این وضعیت وجود ندارد.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

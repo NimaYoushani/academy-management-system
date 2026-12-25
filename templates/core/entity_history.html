@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}تاریخچه تغییرات — {{ object_repr }}{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// change history</span>
+      <h1>تاریخچه تغییرات — {{ object_repr }}</h1>
+      <p class="desc">همه‌ی رویدادهای ثبت‌شده برای این رکورد، از جدید به قدیم.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    {% for log in logs %}
+      <div class="alert-row {% if log.action == 'delete' %}danger{% elif log.action == 'create' %}info{% else %}warn{% endif %}" style="align-items:flex-start;">
+        <span class="tag">{{ log.action_label }}</span>
+        <div style="flex:1;">
+          <b>{{ log.user.username|default:"—" }}</b> ({{ log.role_label }}) — {{ log.section }}
+          {% if log.description %}<div class="cell-sub">{{ log.description }}</div>{% endif %}
+
+          {% with changes=log.changed_fields %}
+            {% if changes %}
+              <table class="data-table" style="margin-top:8px;">
+                <thead><tr><th>فیلد</th><th>قبل</th><th>بعد</th></tr></thead>
+                <tbody>
+                  {% for field, before, after in changes %}
+                    <tr>
+                      <td class="mono">{{ field }}</td>
+                      <td class="cell-sub">{{ before|default:"—" }}</td>
+                      <td>{{ after|default:"—" }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            {% endif %}
+          {% endwith %}
+
+          <div class="cell-sub mono" style="margin-top:6px;">{{ log.created_at|jalali:"Y/m/d H:i" }} · IP: {{ log.ip_address|default:"—" }}</div>
+        </div>
+      </div>
+    {% empty %}
+      <div class="empty-state"><div class="glyph">[ ]</div><p>هنوز تغییری برای این رکورد ثبت نشده است.</p></div>
+    {% endfor %}
+  </div>
+{% endblock %}

@@ -1,0 +1,9 @@
+from django.urls import path
+from . import views_announcements as views
+
+app_name = "core_announcements"
+
+urlpatterns = [
+    path("", views.announcement_list, name="announcement_list"),
+    path("new/", views.announcement_create, name="announcement_create"),
+]

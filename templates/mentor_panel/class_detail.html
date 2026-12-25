@@ -1,0 +1,147 @@
+{% extends "mentor_panel/base_mentor.html" %}
+{% block title %}{{ school_class.name }}{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// my classes</span>
+      <h1>{{ school_class.name }}</h1>
+      <p class="desc">{{ school_class.course.title }} · استاد: {{ school_class.teacher|default:"تعیین نشده" }}</p>
+    </div>
+    <div class="page-head-actions">
+      <a href="{% url 'mentor_panel:weekly_report_weeks' school_class.pk %}" class="btn btn-primary">گزارش‌های هفتگی</a>
+      <a href="{% url 'mentor_panel:attendance_form' school_class.pk %}" class="btn btn-outline">ثبت حضور و غیاب امروز</a>
+    </div>
+  </div>
+
+  {% if today_status == "open" or today_status == "unlocked" %}
+    <div class="alert-row with-action {% if today_status == "unlocked" %}warn{% else %}success{% endif %} section-gap">
+      <span class="tag">{% if today_status == "unlocked" %}بازشده توسط مدیر{% else %}جلسه امروز{% endif %}</span>
+      <span class="msg-text">بازه‌ی ثبت حضور و غیاب امروز تا ساعت {{ today_window_end|time:"H:i" }} باز است.</span>
+      <span class="msg-action"><a href="{% url 'mentor_panel:attendance_form' school_class.pk %}" class="btn btn-primary btn-sm">ثبت حضور و غیاب</a></span>
+    </div>
+  {% elif today_status == "future" %}
+    <div class="alert-row info section-gap">
+      <span class="tag">جلسه امروز</span>
+      <span class="msg-text">امروز جلسه دارید — بازه‌ی ثبت حضور و غیاب از ساعت {{ today_window_start|time:"H:i" }} باز می‌شود.</span>
+    </div>
+  {% elif today_status == "holiday" %}
+    <div class="alert-row info section-gap">
+      <span class="tag">تعطیل</span>
+      <span class="msg-text">امروز تعطیل رسمی آموزشگاه است — نیازی به ثبت حضور و غیاب نیست.</span>
+    </div>
+  {% endif %}
+
+  {% if active_week %}
+    <div class="alert-row with-action info section-gap">
+      <span class="tag">هفته جاری</span>
+      <span class="msg-text">
+        هفته {{ active_week.index }} از {{ school_class.course.duration_weeks }} در حال ثبت است —
+        {{ active_week.reported_count }} از {{ active_week.students_total }} دانش‌آموز گزارش دارند.
+      </span>
+      <span class="msg-action"><a href="{% url 'mentor_panel:weekly_report_week' school_class.pk active_week.index %}" class="btn btn-primary btn-sm">ادامه ثبت</a></span>
+    </div>
+  {% endif %}
+
+  <div class="card">
+    <div class="card-title">دانش‌آموزان کلاس</div>
+    <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th class="gutter">#</th><th>نام</th><th>وضعیت روند</th><th>آخرین گزارش</th><th></th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            <td class="gutter">{{ forloop.counter }}</td>
+            <td><a href="{% url 'mentor_panel:student_detail' row.student.pk %}" class="cell-primary">{{ row.student.full_name }}</a></td>
+            <td>
+              {% if row.alert == "severe_decline" %}<span class="badge badge-danger">{{ row.alert_label }}</span>
+              {% elif row.alert == "mild_decline" %}<span class="badge badge-warn">{{ row.alert_label }}</span>
+              {% elif row.alert == "strong_growth" or row.alert == "mild_growth" %}<span class="badge badge-success">{{ row.alert_label }}</span>
+              {% else %}<span class="badge badge-neutral">{{ row.alert_label }}</span>{% endif %}
+            </td>
+            <td class="mono">{% if row.latest_report %}{{ row.latest_report.week_start|jalali:"Y/m/d" }} — {{ row.latest_report.average_score }}{% else %}—{% endif %}</td>
+            <td>
+              <div class="row-actions">
+                {% if active_week %}
+                  <a href="{% url 'mentor_panel:weekly_report_week' school_class.pk active_week.index %}?student={{ row.student.pk }}" class="btn btn-ghost btn-sm">ثبت گزارش</a>
+                {% else %}
+                  <a href="{% url 'mentor_panel:weekly_report_weeks' school_class.pk %}" class="btn btn-ghost btn-sm">گزارش‌های هفتگی</a>
+                {% endif %}
+                <a href="{% url 'mentor_panel:issue_create' row.student.pk %}" class="btn btn-ghost btn-sm">ثبت مشکل</a>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5"><div class="empty-state"><p>دانش‌آموزی در این کلاس ثبت نشده است.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <div class="grid grid-2 section-gap">
+    <div class="card">
+      <div class="card-title">جلسات کلاس</div>
+      <p class="form-help" style="margin:-4px 0 10px;">
+        جلسات این کلاس طبق برنامه‌ی هفتگی به‌صورت خودکار ساخته شده‌اند؛ برای هر جلسه فقط کافیست
+        حضور و غیاب را ثبت کنید.
+      </p>
+      {% if not attendance_enabled %}
+        <div class="alert-row info" style="margin-bottom:12px;">
+          <span class="tag">اطلاع</span>
+          <span>بر اساس تنظیمات آموزشگاه، ثبت حضور و غیاب این کلاس بر عهده استاد است.</span>
+        </div>
+      {% endif %}
+      {% for s in sessions %}
+        <div class="alert-row {% if s.is_canceled %}danger{% elif s.is_held %}info{% else %}warn{% endif %}" style="align-items:flex-start;">
+          <span class="tag mono">{{ s.date|jalali:"m/d" }}</span>
+          <div style="flex:1;">
+            {% if s.is_today %}<span class="badge badge-info">امروز</span>{% endif %}
+            {{ s.topic|default:"بدون موضوع ثبت‌شده" }}
+            {% if s.is_canceled %}<span class="badge badge-danger">لغو شده</span>
+            {% elif s.is_held %}<span class="badge badge-success">برگزار شده</span>{% endif %}
+            {% if s.attendance_status == "past" %}
+              <div class="cell-sub">حضور و غیاب: <span class="badge badge-danger">بدون دسترسی — بازه گذشته</span></div>
+            {% elif s.attendance_status == "unlocked" %}
+              <div class="cell-sub">حضور و غیاب: <span class="badge badge-warn">بازشده توسط مدیر</span></div>
+            {% endif %}
+          </div>
+          {% if not s.is_canceled and attendance_enabled %}
+            <a href="{% url 'mentor_panel:attendance_form' school_class.pk %}?date={{ s.date|date:'Y-m-d' }}" class="btn btn-ghost btn-sm">ورود به حضور غیاب</a>
+          {% endif %}
+        </div>
+      {% empty %}
+        <div class="empty-state"><p>جلسه‌ای برای این کلاس ثبت نشده است.</p></div>
+      {% endfor %}
+    </div>
+
+    <div class="card" id="note-form">
+      <div class="card-title">ارتباط با استاد / مدیر</div>
+      <form method="post">
+        {% csrf_token %}
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">گیرنده</label>{{ note_form.audience }}</div>
+          <div class="form-group"><label class="form-label">موضوع</label>{{ note_form.subject }}</div>
+        </div>
+        <div class="form-row single">
+          <div class="form-group"><label class="form-label">متن پیام</label>{{ note_form.content }}</div>
+        </div>
+        <button type="submit" name="send_note" class="btn btn-primary btn-sm">ارسال پیام</button>
+      </form>
+
+      <div class="section-gap">
+        {% for n in notes %}
+          <div class="alert-row info" style="align-items:flex-start;">
+            <span class="tag">{{ n.get_audience_display }}</span>
+            <div>
+              <b>{{ n.subject|default:"بدون موضوع" }}</b>
+              <div class="cell-sub">{{ n.content }} — {{ n.created_at|jalali:"Y/m/d H:i" }}</div>
+            </div>
+          </div>
+        {% empty %}
+          <div class="empty-state"><p>پیامی ثبت نشده است.</p></div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+{% endblock %}

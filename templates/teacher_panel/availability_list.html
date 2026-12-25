@@ -1,0 +1,41 @@
+{% extends "teacher_panel/base_teacher.html" %}
+{% block title %}زمان‌های آزاد من{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// availability</span>
+      <h1>زمان‌های آزاد من</h1>
+      <p class="desc">این زمان‌ها برای پیشنهاد خودکار ساعت تشکیل کلاس جدید به مدیر استفاده می‌شود.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">افزودن بازه زمانی</div>
+    <form method="post" style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;">
+      {% csrf_token %}
+      <div class="form-group"><label class="form-label">روز</label>{{ form.weekday }}</div>
+      <div class="form-group"><label class="form-label">از ساعت</label>{{ form.start_time }}</div>
+      <div class="form-group"><label class="form-label">تا ساعت</label>{{ form.end_time }}</div>
+      <button type="submit" class="btn btn-primary btn-sm">افزودن</button>
+    </form>
+    {% if form.non_field_errors %}
+      <div class="messages" style="margin-top:10px;">{% for e in form.non_field_errors %}<div class="msg error">{{ e }}</div>{% endfor %}</div>
+    {% endif %}
+  </div>
+
+  <div class="card section-gap">
+    <div class="card-title">بازه‌های ثبت‌شده</div>
+    {% for a in availabilities %}
+      <div class="alert-row">
+        <span class="tag">{{ a.get_weekday_display }}</span>
+        <span style="flex:1;">{{ a.start_time|time:"H:i" }} تا {{ a.end_time|time:"H:i" }}</span>
+        <form method="post" action="{% url 'teacher_panel:availability_delete' a.pk %}" data-confirm="این بازه‌ی زمانی حذف شود؟">
+          {% csrf_token %}<button type="submit" class="btn btn-ghost btn-sm">حذف</button>
+        </form>
+      </div>
+    {% empty %}
+      <div class="empty-state"><p>هنوز زمان آزادی ثبت نکرده‌اید.</p></div>
+    {% endfor %}
+  </div>
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}کلاس‌ها{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// class management</span>
+      <h1>کلاس‌ها</h1>
+      <p class="desc">ایجاد، مدیریت و کنترل کلاس‌های در حال برگزاری.</p>
+    </div>
+    <div class="page-head-actions">
+      <a href="{% url 'classes:create' %}" class="btn btn-primary">+ ایجاد کلاس</a>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <form method="get">
+      <input type="text" name="q" class="form-input" placeholder="جستجوی کلاس یا دوره…" value="{{ q }}" style="width:100%; max-width:240px;">
+      <select name="status" class="form-input">
+        <option value="">همه وضعیت‌ها</option>
+        <option value="active" {% if status == "active" %}selected{% endif %}>فعال</option>
+        <option value="finished" {% if status == "finished" %}selected{% endif %}>پایان یافته</option>
+        <option value="canceled" {% if status == "canceled" %}selected{% endif %}>لغو شده</option>
+      </select>
+      <button type="submit" class="btn btn-outline btn-sm">اعمال فیلتر</button>
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th class="gutter">#</th>
+          <th>نام کلاس</th>
+          <th>دوره</th>
+          <th>استاد</th>
+          <th>منتور</th>
+          <th>دانش‌آموزان</th>
+          <th>تاریخ شروع</th>
+          <th>وضعیت</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in classes %}
+          <tr>
+            <td class="gutter">{{ forloop.counter }}</td>
+            <td><a href="{% url 'classes:detail' c.pk %}" class="cell-primary">{{ c.name }}</a></td>
+            <td>{{ c.course.title }}</td>
+            <td>{{ c.teacher|default:"—" }}</td>
+            <td>{{ c.mentor|default:"—" }}</td>
+            <td class="mono">{{ c.student_count }} / {{ c.capacity }}</td>
+            <td class="mono">{{ c.start_date|jalali:"Y/m/d"|default:"—" }}</td>
+            <td>
+              {% if c.class_status == "active" %}
+                <span class="badge badge-success">فعال</span>
+              {% elif c.class_status == "finished" %}
+                <span class="badge badge-neutral">پایان یافته</span>
+              {% else %}
+                <span class="badge badge-danger">لغو شده</span>
+              {% endif %}
+            </td>
+            <td>
+              <div class="row-actions">
+                <a href="{% url 'classes:detail' c.pk %}" class="btn btn-ghost btn-sm">جزئیات</a>
+                <form method="post" action="{% url 'classes:delete' c.pk %}" data-confirm="این کلاس و تمام سوابق وابسته برای همیشه حذف می‌شود. ادامه می‌دهید؟">
+                  {% csrf_token %}<button type="submit" class="btn btn-ghost btn-sm" style="color:#99282c;">حذف</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="9"><div class="empty-state"><div class="glyph">[ ]</div><p>هنوز کلاسی ایجاد نشده است.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

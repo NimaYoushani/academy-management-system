@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}تجهیزات{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// equipment</span>
+      <h1>تجهیزات</h1>
+      <p class="desc">موجودی، وضعیت و تاریخچه‌ی تجهیزات آموزشگاه.</p>
+    </div>
+    <div class="page-head-actions">
+      <a href="{% url 'equipment:request_list' %}" class="btn btn-outline">درخواست‌ها</a>
+      <a href="{% url 'equipment:create' %}" class="btn btn-primary">+ تجهیز جدید</a>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <form method="get">
+      <input type="text" name="q" class="form-input" placeholder="جستجوی نام…" value="{{ q }}" style="width:100%; max-width:180px;">
+      <select name="category" class="form-input">
+        <option value="">همه دسته‌بندی‌ها</option>
+        {% for c in categories %}
+          <option value="{{ c.pk }}" {% if category_id == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
+        {% endfor %}
+      </select>
+      <select name="status" class="form-input">
+        <option value="">همه وضعیت‌ها</option>
+        {% for value, label in status_choices %}
+          <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-outline btn-sm">اعمال فیلتر</button>
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th class="gutter">#</th><th>نام</th><th>دسته‌بندی</th><th>موجود / کل</th><th>وضعیت</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+          <tr>
+            <td class="gutter">{{ forloop.counter }}</td>
+            <td><a href="{% url 'equipment:detail' item.pk %}" class="cell-primary">{{ item.name }}</a></td>
+            <td>{{ item.category|default:"—" }}</td>
+            <td class="mono">{{ item.available_count }} / {{ item.total_count }}</td>
+            <td>
+              {% if item.status == "available" %}<span class="badge badge-success">موجود</span>
+              {% elif item.status == "out" %}<span class="badge badge-neutral">خارج شده</span>
+              {% else %}<span class="badge badge-danger">خراب</span>{% endif %}
+            </td>
+            <td><a href="{% url 'equipment:detail' item.pk %}" class="btn btn-ghost btn-sm">جزئیات</a></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6"><div class="empty-state"><div class="glyph">[ ]</div><p>هنوز تجهیزی ثبت نشده است.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card section-gap">
+    <div class="card-title">دسته‌بندی‌ها</div>
+    <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px;">
+      {% for c in categories %}<span class="badge badge-neutral">{{ c.name }}</span>{% empty %}<span class="cell-sub">هنوز دسته‌بندی‌ای ثبت نشده است.</span>{% endfor %}
+    </div>
+    <form method="post" style="display:flex; gap:8px; align-items:flex-end;">
+      {% csrf_token %}
+      <div class="form-group" style="flex:1;">
+        <label class="form-label">دسته‌بندی جدید</label>
+        {{ category_form.name }}
+      </div>
+      <button type="submit" name="add_category" value="1" class="btn btn-outline">افزودن</button>
+    </form>
+  </div>
+{% endblock %}

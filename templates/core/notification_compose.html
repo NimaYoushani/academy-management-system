@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}ارسال اعلان{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// notification center</span>
+      <h1>ارسال اعلان جدید</h1>
+      <p class="desc">به یک کاربر خاص، یک نقش، یا همه‌ی کاربران اعلان ارسال کنید.</p>
+    </div>
+    <div class="page-head-actions">
+      <a href="{% url 'notifications:list' %}" class="btn btn-outline">اعلان‌های من</a>
+    </div>
+  </div>
+
+  <form method="post" class="form-card">
+    {% csrf_token %}
+    <div class="form-row single">
+      <div class="form-group">
+        <label class="form-label">گیرنده</label>
+        <select name="target" class="form-input">
+          <option value="all">همه کاربران</option>
+          <option value="admin">همه مدیران</option>
+          <option value="teacher">همه اساتید</option>
+          <option value="mentor">همه منتورها</option>
+          <optgroup label="کاربر خاص">
+            {% for u in users %}
+              <option value="{{ u.pk }}">{{ u.display_name }} ({{ u.get_role_display }})</option>
+            {% endfor %}
+          </optgroup>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">سطح</label>
+        <select name="level" class="form-input">
+          {% for value, label in level_choices %}
+            <option value="{{ value }}" {% if value == "info" %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="form-row single">
+      <div class="form-group">
+        <label class="form-label">عنوان <span class="req">*</span></label>
+        <input type="text" name="title" class="form-input" required>
+      </div>
+    </div>
+    <div class="form-row single">
+      <div class="form-group">
+        <label class="form-label">متن پیام</label>
+        <textarea name="message" class="form-input" rows="4"></textarea>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">ارسال اعلان</button>
+    </div>
+  </form>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% load jalali_tags %}
+{% block title %}تشخیص ستون‌های اکسل{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// import mapping</span>
+      <h1>مشخص کردن ستون‌های اکسل</h1>
+      <p class="desc">
+        فایل شما {{ headers|length }} ستون دارد. هر فیلدی را که می‌خواهید وارد شود تیک بزنید و ستون متناظرش در اکسل را
+        از لیست کنار آن انتخاب کنید. فیلدهایی که تیک نخورند نادیده گرفته می‌شوند.
+      </p>
+    </div>
+  </div>
+
+  {% if sample_rows %}
+    <div class="table-wrap" style="margin-bottom:24px;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            {% for h in headers %}<th>{{ h }}</th>{% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in sample_rows %}
+            <tr>
+              {% for cell in row %}<td class="mono">{{ cell|default:"—" }}</td>{% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="form-help" style="margin-bottom:16px;">نمونهٔ بالا چند ردیف اول فایل شماست تا در انتخاب ستون‌ها کمک کند.</div>
+  {% endif %}
+
+  <form method="post" class="form-card" style="max-width:600px;">
+    {% csrf_token %}
+    <input type="hidden" name="apply_mapping" value="1">
+    <input type="hidden" name="raw_data" value="{{ raw_data }}">
+
+    {% for field in fields %}
+      {% with mapped_col=mapping|get_item:field label=field_labels|get_item:field %}
+        <div class="form-row single" style="align-items:center; display:flex; gap:12px; margin-bottom:12px;">
+          <div style="min-width:190px; display:flex; align-items:center; gap:6px;">
+            <input type="checkbox" name="include_{{ field }}" id="include_{{ field }}"
+                   {% if mapped_col is not None %}checked{% endif %}>
+            <label for="include_{{ field }}" style="cursor:pointer;">{{ label }}</label>
+          </div>
+          <select name="map_{{ field }}" class="form-input">
+            <option value="">— انتخاب نشده —</option>
+            {% for h in headers %}
+              <option value="{{ forloop.counter0 }}" {% if mapped_col == forloop.counter0 %}selected{% endif %}>
+                {{ h }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+      {% endwith %}
+    {% endfor %}
+
+    <div class="form-help" style="margin-bottom:16px;">
+      هیچ فیلدی اجباری نیست. فقط فیلدهایی وارد می‌شوند که تیک آن‌ها فعال باشد و برایشان ستونی انتخاب شده باشد.
+      حداقل یک فیلد باید انتخاب شود. اگر «نام کلاس» را تیک بزنید، در مرحلهٔ بعد برای هر نام کلاسِ تازه، دوره‌اش را
+      جداگانه مشخص می‌کنید.
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">ادامه و پیش‌نمایش</button>
+      <a href="{% url 'students:import' %}" class="btn btn-ghost">انصراف</a>
+    </div>
+  </form>
+{% endblock %}

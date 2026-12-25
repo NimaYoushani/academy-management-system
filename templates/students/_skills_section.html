@@ -1,0 +1,81 @@
+{% comment %}
+  کارت‌های «مهارت» — یکی به‌ازای هر سوالِ امتیازیِ فرم ارزیابی که برای این
+  دانش‌آموز حداقل یک پاسخ ثبت شده. برای هر مهارت: نمره‌ی آخرین هفته به‌صورت
+  نوار مقیاس ۰ تا ۱۰ + یک نمودار روند کوچک از هفته‌های اخیر + میزان تغییر
+  نسبت به هفته‌ی قبل. با title و skills از بیرون صدا زده می‌شود.
+{% endcomment %}
+<div class="card section-gap">
+  <div class="card-title">{{ title }}</div>
+  {% if skills %}
+    <div class="skill-grid">
+      {% for s in skills %}
+        <div class="skill-card" role="button" tabindex="0" aria-haspopup="dialog"
+             onclick="document.getElementById('skill-modal-{{ s.question.pk }}').hidden = false"
+             onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); this.click();}">
+          <div class="skill-card-head">
+            <div class="skill-card-title">{{ s.label }}</div>
+            <div class="skill-card-score">
+              <span class="num">{{ s.latest }}</span><span class="max">/ ۱۰</span>
+            </div>
+          </div>
+          <div class="skill-scale">
+            <div class="skill-scale-fill {% if s.latest >= 7 %}good{% elif s.latest >= 4 %}mid{% else %}low{% endif %}"
+                 style="width: {% widthratio s.latest 10 100 %}%;"></div>
+          </div>
+          {% if s.delta is not None %}
+            <div class="skill-card-delta {% if s.delta > 0 %}up{% elif s.delta < 0 %}down{% else %}flat{% endif %}">
+              {% if s.delta > 0 %}▲ +{{ s.delta }}{% elif s.delta < 0 %}▼ {{ s.delta }}{% else %}— بدون تغییر{% endif %}
+              نسبت به هفته‌ی قبل
+            </div>
+          {% endif %}
+          {% if s.chart %}
+            <svg viewBox="0 0 {{ s.chart.width }} {{ s.chart.height }}" class="progress-chart">
+              <path d="{{ s.chart.path }}" fill="none" stroke="var(--accent)" stroke-width="2"/>
+              {% for d in s.chart.dots %}
+                <circle cx="{{ d.x }}" cy="{{ d.y }}" r="2.5" fill="var(--accent)"><title>{{ d.label }} — {{ d.value }}</title></circle>
+              {% endfor %}
+            </svg>
+          {% endif %}
+        </div>
+
+        {% if s.detail_chart %}
+          <div class="skill-modal" id="skill-modal-{{ s.question.pk }}" hidden
+               onclick="if(event.target===this) this.hidden = true;">
+            <div class="skill-modal-panel">
+              <div class="skill-modal-head">
+                <div class="skill-modal-title">{{ s.label }}</div>
+                <button type="button" class="skill-modal-close" aria-label="بستن"
+                        onclick="document.getElementById('skill-modal-{{ s.question.pk }}').hidden = true;">✕</button>
+              </div>
+              <div class="skill-modal-sub">روند {{ s.weeks_count }} هفته‌ی اخیر — نمره از ۱۰</div>
+
+              <svg viewBox="0 0 {{ s.detail_chart.width }} {{ s.detail_chart.height }}" class="skill-modal-chart">
+                {% for g in s.detail_chart.grid %}
+                  <line class="grid-line" x1="{{ s.detail_chart.pad_x }}" y1="{{ g.y }}" x2="{{ s.detail_chart.width|add:'-10' }}" y2="{{ g.y }}"/>
+                  <text class="grid-label" x="4" y="{{ g.y|add:'3' }}">{{ g.value }}</text>
+                {% endfor %}
+                <path d="{{ s.detail_chart.path }}" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
+                {% for d in s.detail_chart.dots %}
+                  <circle cx="{{ d.x }}" cy="{{ d.y }}" r="4" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.5"/>
+                  <text class="point-value" x="{{ d.x }}" y="{{ d.y|add:'-11' }}" text-anchor="middle">{{ d.value }}</text>
+                  <text class="point-date" x="{{ d.x }}" y="{{ s.detail_chart.height|add:'-2' }}" text-anchor="middle">{{ d.label }}</text>
+                {% endfor %}
+              </svg>
+
+              <table class="skill-modal-table">
+                <thead><tr><th>تاریخ</th><th>نمره</th></tr></thead>
+                <tbody>
+                  {% for label, value in s.history %}
+                    <tr><td>{{ label }}</td><td>{{ value }} / ۱۰</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state"><p>هنوز نمره‌ای برای مهارت‌های این دانش‌آموز ثبت نشده است.</p></div>
+  {% endif %}
+</div>

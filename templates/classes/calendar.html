@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}تقویم آموزشی{% endblock %}
+
+{% block extra_head %}
+<style>
+  /* --------------------------------------------------------------------
+     تقویم آموزشی — استایل اختصاصی این صفحه (جدول هفتگی + جزئیات روزانه)
+     -------------------------------------------------------------------- */
+
+  /* جدول هفتگی */
+  .cal-grid-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table.cal-grid { width: 100%; min-width: 760px; border-collapse: separate; border-spacing: 0; }
+  table.cal-grid thead th {
+    background: var(--surface-alt); border-bottom: 1px solid var(--border);
+    padding: 10px 6px; font-size: 12px; font-weight: 700; color: var(--ink-soft); text-align: center;
+  }
+  table.cal-grid tbody td {
+    border-bottom: 1px solid var(--border); border-inline-start: 1px solid var(--border);
+    padding: 6px; vertical-align: top;
+  }
+  table.cal-grid tbody td:first-child { border-inline-start: none; }
+  table.cal-grid tbody tr:last-child td { border-bottom: none; }
+  td.cal-grid-time-col {
+    background: var(--surface-alt); text-align: center; white-space: nowrap; width: 68px;
+  }
+  td.cal-grid-time-col .cal-time-start { display: block; font-size: 12px; font-weight: 700; color: var(--ink); }
+  td.cal-grid-time-col .cal-time-end { display: block; font-size: 10.5px; color: var(--ink-faint); }
+  td.cal-grid-cell { min-width: 112px; }
+  .cal-grid-dash { display: block; text-align: center; color: var(--ink-faint); font-size: 13px; padding-top: 6px; }
+
+  .cal-chip {
+    display: flex; flex-direction: column; gap: 2px;
+    background: var(--accent-soft); border-inline-start: 3px solid var(--accent);
+    border-radius: 8px; padding: 6px 8px; margin-bottom: 4px;
+    transition: background .15s ease, transform .15s ease;
+  }
+  .cal-chip:last-child { margin-bottom: 0; }
+  .cal-chip:hover { background: #d3f2ee; transform: translateY(-1px); }
+  .cal-chip-name { font-size: 12px; font-weight: 700; color: var(--accent-ink); line-height: 1.35; }
+  .cal-chip-sub { font-size: 10.5px; color: var(--ink-soft); }
+
+  /* بخش جزئیات روزانه */
+  .cal-day-head { flex-wrap: wrap; gap: 8px; }
+  .cal-day-title { display: flex; align-items: center; gap: 8px; }
+  .cal-today-badge { background: var(--accent-soft); color: var(--accent-dark); }
+  .cal-day-counts { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  .cal-day-card--today { position: relative; overflow: hidden; }
+  .cal-day-card--today::before {
+    content: ""; position: absolute; top: 0; right: 0; left: 0; height: 3px; background: var(--accent);
+  }
+
+  .cal-day-card--empty { background: var(--surface-alt); box-shadow: none; padding-bottom: 14px; }
+  .cal-day-card--empty .card-title { margin-bottom: 4px; }
+  .cal-day-empty { color: var(--ink-faint); font-size: 12.5px; }
+
+  .alert-row .cal-time { flex-shrink: 0; font-size: 11.5px; color: var(--ink-soft); }
+  .alert-row.cal-neutral .tag { background: var(--surface); border: 1px solid var(--border); color: var(--ink-soft); }
+
+  @media (max-width: 720px) {
+    .cal-day-title { flex-wrap: wrap; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+  {% now "Y-m-d" as cal_today %}
+
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// academic calendar</span>
+      <h1>تقویم آموزشی</h1>
+      <p class="desc">{{ start|jalali:"Y/m/d" }} تا {{ end|jalali:"Y/m/d" }}</p>
+    </div>
+    <div class="page-head-actions">
+      <a href="{% url 'scheduling:calendar' %}" class="btn btn-outline btn-sm">هفته جاری</a>
+      <a href="?start={{ prev_week|date:'Y-m-d' }}" class="btn btn-outline btn-sm">هفته قبل</a>
+      <a href="?start={{ next_week|date:'Y-m-d' }}" class="btn btn-outline btn-sm">هفته بعد</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <span>جدول هفتگی کلاس‌ها</span>
+      <span class="cell-sub" style="font-weight:500;">برنامه تکرارشونده — بر اساس روز و تایم ثابت</span>
+    </div>
+    <div class="table-wrap cal-grid-wrap">
+      <table class="cal-grid">
+        <thead>
+          <tr>
+            <th class="cal-grid-time-col">تایم</th>
+            {% for label in weekday_labels %}<th>{{ label }}</th>{% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in weekly_grid %}
+            <tr>
+              <td class="mono cal-grid-time-col">
+                <span class="cal-time-start">{{ row.start|time:"H:i" }}</span>
+                <span class="cal-time-end">{{ row.end|time:"H:i" }}</span>
+              </td>
+              {% for cell in row.cells %}
+                <td class="cal-grid-cell">
+                  {% for c in cell %}
+                    <a href="{% url 'classes:detail' c.pk %}" class="cal-chip">
+                      <span class="cal-chip-name">{{ c.name }}</span>
+                      {% if c.teacher %}<span class="cal-chip-sub">{{ c.teacher }}</span>{% endif %}
+                    </a>
+                  {% empty %}
+                    <span class="cal-grid-dash">—</span>
+                  {% endfor %}
+                </td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section-gap">
+    <div class="card-title" style="margin-bottom:14px;">جزئیات هفته — استثناها، جلسات جبرانی، امتحانات و تعطیلات</div>
+  </div>
+
+  {% for day in days %}
+    {% with is_today=day.date|date:"Y-m-d" %}
+    <div class="card section-gap cal-day-card{% if is_today == cal_today %} cal-day-card--today{% endif %}{% if not day.sessions and not day.exams and not day.holidays %} cal-day-card--empty{% endif %}">
+      <div class="card-title cal-day-head">
+        <span class="cal-day-title">
+          {{ day.date|jalali:"l، Y/m/d" }}
+          {% if is_today == cal_today %}<span class="badge cal-today-badge">امروز</span>{% endif %}
+        </span>
+        {% if day.sessions or day.exams or day.holidays %}
+          <span class="cal-day-counts">
+            {% if day.holidays %}<span class="badge badge-danger">{{ day.holidays|length }} تعطیل</span>{% endif %}
+            {% if day.sessions %}<span class="badge badge-neutral">{{ day.sessions|length }} جلسه</span>{% endif %}
+            {% if day.exams %}<span class="badge badge-warn">{{ day.exams|length }} امتحان</span>{% endif %}
+          </span>
+        {% endif %}
+      </div>
+
+      {% if day.holidays %}
+        {% for h in day.holidays %}
+          <div class="alert-row danger"><span class="tag">تعطیل</span><span>{{ h.title }}</span></div>
+        {% endfor %}
+      {% endif %}
+      {% for s in day.sessions %}
+        <div class="alert-row {% if s.is_canceled %}danger{% elif s.is_makeup %}info{% else %}cal-neutral{% endif %}">
+          <span class="tag">استثنا</span>
+          {% if s.start_time %}<span class="mono cal-time">{{ s.start_time|time:"H:i" }}</span>{% endif %}
+          <span style="flex:1;">{{ s.school_class.name }}{% if s.topic %} — {{ s.topic }}{% endif %}</span>
+          {% if s.is_canceled %}<span class="badge badge-danger">لغو</span>{% endif %}
+          {% if s.is_makeup %}<span class="badge badge-info">جبرانی</span>{% endif %}
+        </div>
+      {% endfor %}
+      {% for e in day.exams %}
+        <div class="alert-row warn"><span class="tag">{{ e.get_exam_type_display }}</span><span>{{ e.school_class.name }} — {{ e.title }}</span></div>
+      {% endfor %}
+      {% if not day.sessions and not day.exams and not day.holidays %}
+        <div class="cal-day-empty">استثنا، امتحان یا تعطیلی برای این روز ثبت نشده — برنامه‌ی عادی این روز را در جدول هفتگی بالا ببینید.</div>
+      {% endif %}
+    </div>
+    {% endwith %}
+  {% endfor %}
+{% endblock %}

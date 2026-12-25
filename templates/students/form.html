@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}{% if instance %}ویرایش دانش‌آموز{% else %}ثبت دانش‌آموز جدید{% endif %}{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// student management</span>
+      <h1>{% if instance %}ویرایش اطلاعات {{ instance.full_name }}{% else %}ثبت دانش‌آموز جدید{% endif %}</h1>
+      {% if not instance %}<p class="desc">پس از ثبت، اطلاعات در وضعیت پیش‌نویس قرار می‌گیرد تا مدیر آن را تایید کند.</p>{% endif %}
+    </div>
+    {% if instance %}
+      <div class="page-head-actions">
+        <form method="post" action="{% url 'students:delete' instance.pk %}" data-confirm="این دانش‌آموز و تمام سوابق او (ثبت‌نام‌ها، حضور و غیاب، نمرات و گزارش‌ها) برای همیشه حذف می‌شود. ادامه می‌دهید؟">
+          {% csrf_token %}<button type="submit" class="btn btn-danger">حذف دانش‌آموز</button>
+        </form>
+      </div>
+    {% endif %}
+  </div>
+
+  <form method="post" enctype="multipart/form-data" class="form-card">
+    {% csrf_token %}
+
+    <div class="form-section-title">اطلاعات فردی</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">نام <span class="req">*</span></label>
+        {{ form.first_name }}
+      </div>
+      <div class="form-group">
+        <label class="form-label">نام خانوادگی <span class="req">*</span></label>
+        {{ form.last_name }}
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">شماره تماس <span class="req">*</span></label>
+        {{ form.phone }}
+      </div>
+      <div class="form-group">
+        <label class="form-label">شماره تماس والدین</label>
+        {{ form.parent_phone }}
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">نام پدر</label>
+        {{ form.father_name }}
+      </div>
+      <div class="form-group">
+        <label class="form-label">شماره تماس پدر</label>
+        {{ form.father_phone }}
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">شماره تماس مادر</label>
+        {{ form.mother_phone }}
+      </div>
+      <div class="form-group">
+        <label class="form-label">تاریخ تولد</label>
+        {{ form.birth_date }}
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">جنسیت</label>
+        {{ form.gender }}
+      </div>
+      <div class="form-group">
+        <label class="form-label">آدرس</label>
+        {{ form.address }}
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">تصویر</label>
+        {{ form.photo }}
+      </div>
+    </div>
+
+    <div class="form-section-title">اطلاعات آموزشی</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">سطح فعلی</label>
+        {{ form.current_level }}
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">سابقه برنامه‌نویسی</label>
+        {{ form.programming_background }}
+      </div>
+      <div class="form-group">
+        <label class="form-label">هدف یادگیری</label>
+        {{ form.learning_goal }}
+      </div>
+    </div>
+    <div class="form-row single">
+      <div class="form-group">
+        <label class="form-label">توضیحات</label>
+        {{ form.description }}
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">{% if instance %}ذخیره تغییرات{% else %}ثبت دانش‌آموز{% endif %}</button>
+      <a href="{% url 'students:list' %}" class="btn btn-ghost">انصراف</a>
+    </div>
+  </form>
+{% endblock %}

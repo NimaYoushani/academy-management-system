@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}ماتریس دسترسی{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// roles &amp; permissions</span>
+      <h1>ماتریس دسترسی نقش‌ها</h1>
+      <p class="desc">این جدول دسترسی واقعی هر نقش را در سامانه نشان می‌دهد. مدیر به همه بخش‌ها دسترسی کامل دارد؛ استاد و منتور فقط به اطلاعات کلاس‌ها و دانش‌آموزان خودشان.</p>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>بخش</th><th>مدیر</th><th>استاد</th><th>منتور</th></tr></thead>
+      <tbody>
+        {% for row in matrix %}
+          <tr>
+            <td class="cell-primary">{{ row.module }}</td>
+            <td>{{ row.admin }}</td>
+            <td>{{ row.teacher }}</td>
+            <td>{{ row.mentor }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card section-gap">
+    <div class="card-title">محدودیت مالکیت اطلاعات</div>
+    <p class="form-help">
+      علاوه بر نوع دسترسی (مشاهده/ایجاد/ویرایش/حذف/خروجی)، دسترسی استاد و منتور همیشه به «مالکیت» رکورد هم محدود می‌شود؛
+      یعنی حتی با وجود دسترسی «ثبت نمره»، یک استاد هرگز نمی‌تواند نمرات کلاس استاد دیگری را ببیند یا ویرایش کند.
+      این محدودیت در سطح کوئری پایگاه‌داده اعمال می‌شود، نه فقط در رابط کاربری.
+    </p>
+  </div>
+{% endblock %}

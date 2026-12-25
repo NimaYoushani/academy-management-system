@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}دانش‌آموزان — {{ school_settings.name }}{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// student management</span>
+      <h1>دانش‌آموزان</h1>
+      <p class="desc">مدیریت کامل اطلاعات دانش‌آموزان آموزشگاه.</p>
+    </div>
+    <div class="page-head-actions">
+      <a href="{% url 'students:import' %}" class="btn btn-outline">ورود از اکسل</a>
+      <a href="{% url 'students:export_csv' %}" class="btn btn-outline">خروجی CSV</a>
+      <a href="{% url 'students:export_excel' %}" class="btn btn-outline">خروجی Excel</a>
+      <a href="{% url 'students:create' %}" class="btn btn-primary">+ ثبت دانش‌آموز جدید</a>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <form method="get">
+      <input type="text" name="q" class="form-input" placeholder="جستجو بر اساس نام یا شماره تماس…" value="{{ q }}" style="width:100%; max-width:240px;">
+      <select name="level" class="form-input">
+        <option value="">همه سطوح</option>
+        {% for value, label in levels %}
+          <option value="{{ value }}" {% if level == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <select name="status" class="form-input">
+        <option value="active" {% if status == "active" %}selected{% endif %}>فعال</option>
+        <option value="inactive" {% if status == "inactive" %}selected{% endif %}>غیرفعال</option>
+        <option value="all" {% if status == "all" %}selected{% endif %}>همه</option>
+      </select>
+      <button type="submit" class="btn btn-outline btn-sm">اعمال فیلتر</button>
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th class="gutter">#</th>
+          <th>نام و نام خانوادگی</th>
+          <th>شماره تماس</th>
+          <th>کلاس فعلی</th>
+          <th>سطح</th>
+          <th>وضعیت</th>
+          <th>تاریخ ثبت</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for student in page_obj %}
+          <tr>
+            <td class="gutter">{{ forloop.counter0|add:page_obj.start_index }}</td>
+            <td>
+              <a href="{% url 'students:detail' student.pk %}" class="cell-primary">{{ student.full_name }}</a>
+            </td>
+            <td class="mono">{{ student.phone }}</td>
+            <td>{% with c=student.current_class %}{% if c %}{{ c.name }}{% else %}—{% endif %}{% endwith %}</td>
+            <td>{{ student.get_current_level_display|default:"—" }}</td>
+            <td>
+              {% if student.is_active %}
+                <span class="badge badge-success">فعال</span>
+              {% else %}
+                <span class="badge badge-neutral">غیرفعال</span>
+              {% endif %}
+            </td>
+            <td class="mono">{{ student.created_at|jalali:"Y/m/d" }}</td>
+            <td>
+              <div class="row-actions">
+                <a href="{% url 'students:edit' student.pk %}" class="btn btn-ghost btn-sm">ویرایش</a>
+                <form method="post" action="{% url 'students:toggle' student.pk %}" data-confirm="وضعیت این دانش‌آموز تغییر کند؟">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-ghost btn-sm">{% if student.is_active %}غیرفعال کردن{% else %}فعال کردن{% endif %}</button>
+                </form>
+                <form method="post" action="{% url 'students:delete' student.pk %}" data-confirm="این دانش‌آموز و تمام سوابق او برای همیشه حذف می‌شود. ادامه می‌دهید؟">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-ghost btn-sm" style="color:#99282c;">حذف</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="8">
+            <div class="empty-state">
+              <div class="glyph">[ ]</div>
+              <p>هنوز دانش‌آموزی با این مشخصات ثبت نشده است.</p>
+            </div>
+          </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.paginator.num_pages > 1 %}
+    <div class="pagination">
+      {% for i in page_obj.paginator.page_range %}
+        <a href="?page={{ i }}&q={{ q }}&level={{ level }}&status={{ status }}"
+           class="{% if page_obj.number == i %}current{% endif %}">{{ i }}</a>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endblock %}

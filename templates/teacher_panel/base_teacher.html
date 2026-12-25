@@ -1,0 +1,117 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1fb5a6">
+  <link rel="manifest" href="{% static 'manifest.json' %}">
+  <link rel="apple-touch-icon" href="{% static 'icons/icon-192.png' %}">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="آموزشگاه">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>{% block title %}پنل استاد — {{ school_settings.name }}{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+  <div class="app-shell">
+
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="mark">&lt;/&gt;</div>
+        <div>
+          <div class="name">{{ school_settings.name }}</div>
+          <div class="sub">پنل استاد</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="sidebar-section-label">// داشبورد</div>
+        <a href="{% url 'teacher_panel:index' %}" class="sidebar-link {% if request.resolver_match.url_name == 'index' %}active{% endif %}">
+          <span class="dot"></span> نمای کلی
+        </a>
+
+        <div class="sidebar-section-label">// آموزش</div>
+        <a href="{% url 'teacher_panel:class_list' %}" class="sidebar-link {% if request.resolver_match.url_name in 'class_list,class_detail,student_detail,weekly_report_create,attendance_form,session_form' %}active{% endif %}">
+          <span class="dot"></span> کلاس‌های من
+        </a>
+        <a href="{% url 'notifications:list' %}" class="sidebar-link {% if request.resolver_match.namespace == 'notifications' %}active{% endif %}">
+          <span class="dot"></span> اعلان‌های من
+        </a>
+        <a href="{% url 'teacher_panel:availability_list' %}" class="sidebar-link {% if request.resolver_match.url_name == 'availability_list' %}active{% endif %}">
+          <span class="dot"></span> زمان‌های آزاد من
+        </a>
+      </nav>
+
+      <div class="sidebar-footer mono">
+        فاز ۲ · پنل استاد
+      </div>
+    </aside>
+
+    <div class="sidebar-overlay" data-sidebar-overlay></div>
+
+    <div class="main-col">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="sidebar-toggle" data-sidebar-toggle aria-label="باز و بسته کردن منو">
+            <span></span><span></span><span></span>
+          </button>
+          {% if request.resolver_match.url_name != 'index' %}
+            <a href="javascript:void(0)" class="back-btn" data-back-button data-fallback="{% url 'teacher_panel:index' %}">
+              <span class="arrow">→</span><span class="back-btn-label">بازگشت</span>
+            </a>
+          {% endif %}
+        </div>
+        <div class="topbar-right">
+          <div style="position: relative;">
+            <button type="button" class="topbar-icon-btn" data-notif-trigger>
+              🔔
+              {% if nav_unread_count %}<span class="ping mono">{{ nav_unread_count }}</span>{% endif %}
+            </button>
+            <div class="notif-panel" data-notif-panel>
+              <div class="head">اعلان‌ها</div>
+              <button type="button" class="notif-item push-subscribe-btn" data-push-subscribe-btn style="display:none;"></button>
+              {% for n in nav_notifications %}
+                <a href="{% url 'notifications:open' n.pk %}" class="notif-item" style="display:block; {% if not n.is_read %}background:var(--surface-alt);{% endif %}">
+                  <div class="title">{{ n.title }}</div>
+                  <div>{{ n.message }}</div>
+                  <div class="time">{{ n.created_at|jalali:"Y/m/d H:i" }}</div>
+                </a>
+              {% empty %}
+                <div class="notif-item">اعلان جدیدی وجود ندارد.</div>
+              {% endfor %}
+              <a href="{% url 'notifications:list' %}" class="notif-item" style="display:block; text-align:center; font-weight:700;">مشاهده همه</a>
+            </div>
+          </div>
+
+          <div class="user-chip">
+            <div class="avatar-circle">{{ request.user.first_name|slice:":1"|default:request.user.username|slice:":1" }}</div>
+            <div class="who">
+              <b>{{ request.user.display_name }}</b>
+              <span>{{ request.user.get_role_display }}</span>
+            </div>
+          </div>
+          <a href="{% url 'accounts:logout' %}" class="btn btn-ghost btn-sm">خروج</a>
+        </div>
+      </header>
+
+      <main class="content">
+        {% if messages %}
+          <div class="messages">
+            {% for message in messages %}
+              <div class="msg {{ message.tags }}" data-autohide>{{ message }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <script src="{% static 'js/jalali-datepicker.js' %}"></script>
+  <script src="{% static 'js/push-notifications.js' %}"></script>
+  <script src="{% static 'js/main.js' %}"></script>
+</body>
+</html>

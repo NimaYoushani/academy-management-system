@@ -1,0 +1,80 @@
+{% extends "teacher_panel/base_teacher.html" %}
+{% block title %}داشبورد استاد{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// teacher dashboard</span>
+      <h1>سلام {{ request.user.first_name|default:request.user.username }}، خوش آمدید</h1>
+      <p class="desc">وضعیت کلاس‌ها و دانش‌آموزان شما.</p>
+    </div>
+    <div class="page-head-actions">
+      <a href="{% url 'teacher_panel:class_list' %}" class="btn btn-primary">مشاهده کلاس‌های من</a>
+    </div>
+  </div>
+
+  <div class="grid grid-4">
+    <div class="stat-card">
+      <div class="label">کلاس‌های فعال</div>
+      <div class="value mono">{{ classes_count }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">دانش‌آموزان من</div>
+      <div class="value mono">{{ students_count }}</div>
+    </div>
+    <div class="stat-card info">
+      <div class="label">جلسات امروز</div>
+      <div class="value mono">{{ sessions_today_count }}</div>
+    </div>
+    <div class="stat-card {% if missing_reports %}danger{% endif %}">
+      <div class="label">بدون گزارش این هفته</div>
+      <div class="value mono">{{ missing_reports|length }}</div>
+    </div>
+  </div>
+
+  <div class="grid grid-2 section-gap">
+    <div class="card">
+      <div class="card-title">فعالیت‌های این هفته ({{ week_start|jalali:"Y/m/d" }})</div>
+      <div class="alert-row {% if missing_reports %}warn{% else %}info{% endif %}">
+        <span class="tag">{% if missing_reports %}هشدار{% else %}اطلاع{% endif %}</span>
+        <span>{{ missing_reports|length }} دانش‌آموز هنوز گزارش هفتگی ندارند.</span>
+      </div>
+      {% if attendance_enabled %}
+        <div class="alert-row {% if unlogged_attendance %}warn{% else %}info{% endif %}">
+          <span class="tag">{% if unlogged_attendance %}هشدار{% else %}اطلاع{% endif %}</span>
+          <span>{{ unlogged_attendance|length }} جلسه امروز حضور و غیاب کامل ثبت نشده.</span>
+        </div>
+      {% else %}
+        <div class="alert-row info">
+          <span class="tag">اطلاع</span>
+          <span>بر اساس تنظیمات آموزشگاه، ثبت حضور و غیاب بر عهده منتور است.</span>
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card-title">جلسات پیش رو</div>
+      {% for s in upcoming_sessions %}
+        <div class="alert-row">
+          <span class="tag mono">{{ s.date|jalali:"m/d" }}</span>
+          <span>{{ s.school_class.name }} — {{ s.topic|default:"بدون موضوع" }}</span>
+        </div>
+      {% empty %}
+        <div class="empty-state"><p>جلسه‌ی پیش‌رویی ثبت نشده است.</p></div>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% if missing_reports %}
+    <div class="card section-gap">
+      <div class="card-title">دانش‌آموزان بدون گزارش این هفته</div>
+      {% for s in missing_reports %}
+        <div class="alert-row warn">
+          <span class="tag">پیگیری</span>
+          <span style="flex:1;">{{ s.full_name }}</span>
+        </div>
+      {% endfor %}
+      <p class="form-help" style="margin-top:8px;">برای ثبت گزارش، از صفحه‌ی «کلاس‌های من» وارد پروفایل دانش‌آموز شوید.</p>
+    </div>
+  {% endif %}
+{% endblock %}

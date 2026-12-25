@@ -1,0 +1,48 @@
+{% extends "mentor_panel/base_mentor.html" %}
+{% block title %}گزارش‌های هفتگی — {{ school_class.name }}{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// weekly reports</span>
+      <h1>گزارش‌های هفتگی — {{ school_class.name }}</h1>
+      <p class="desc">
+        هر باکس یک هفته از کلاس (از تاریخ شروع کلاس تا {{ total_weeks }} هفته) را نشان می‌دهد.
+        فقط هفته‌ی جاری، یا هفته‌ای که مدیر دوباره برایتان باز کرده، قابل ثبت یا ویرایش است.
+      </p>
+    </div>
+  </div>
+
+  <div class="week-legend">
+    <span><span class="dot" style="background: var(--accent);"></span> هفته جاری</span>
+    <span><span class="dot" style="background: var(--warn);"></span> بازشده توسط مدیر</span>
+    <span><span class="dot" style="background: var(--danger);"></span> دیرکرد — بدون گزارش</span>
+    <span><span class="dot" style="background: var(--ink-faint);"></span> تکمیل‌شده</span>
+    <span><span class="dot" style="background: var(--border);"></span> هنوز نرسیده</span>
+  </div>
+
+  <div class="card">
+    <div class="week-grid">
+      {% for w in weeks %}
+        <a href="{% url 'mentor_panel:weekly_report_week' school_class.pk w.index %}" class="week-box is-{{ w.status }}">
+          <span class="num">{{ w.index }}</span>
+          <span class="range">{{ w.start|jalali:"m/d" }}–{{ w.end|jalali:"m/d" }}</span>
+          {% if w.status == "active" %}
+            <span class="badge badge-success">جاری</span>
+          {% elif w.status == "unlocked" %}
+            <span class="badge badge-warn">بازشده</span>
+          {% elif w.status == "missed" %}
+            <span class="badge badge-danger">دیرکرد</span>
+          {% elif w.status == "completed_locked" %}
+            <span class="badge badge-neutral">تکمیل</span>
+          {% else %}
+            <span class="badge badge-neutral">آینده</span>
+          {% endif %}
+          <span class="count">{{ w.reported_count }}/{{ w.students_total }} نفر</span>
+        </a>
+      {% empty %}
+        <div class="empty-state"><p>هفته‌ای برای این کلاس تعریف نشده است.</p></div>
+      {% endfor %}
+    </div>
+  </div>
+{% endblock %}

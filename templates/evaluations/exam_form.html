@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{% if exam %}ویرایش امتحان{% else %}امتحان جدید{% endif %}{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// {{ school_class.name }}</span>
+      <h1>{% if exam %}ویرایش امتحان{% else %}تعریف امتحان جدید{% endif %}</h1>
+    </div>
+  </div>
+
+  <form method="post" class="form-card">
+    {% csrf_token %}
+    <div class="form-row single">
+      <div class="form-group"><label class="form-label">عنوان امتحان <span class="req">*</span></label>{{ form.title }}</div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">نوع امتحان</label>{{ form.exam_type }}</div>
+      <div class="form-group"><label class="form-label">تاریخ امتحان</label>{{ form.exam_date }}</div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">حداکثر نمره</label>{{ form.max_score }}</div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">{% if exam %}ذخیره تغییرات{% else %}ثبت امتحان و ورود به ثبت نمره{% endif %}</button>
+      <a href="{% url 'classes:detail' school_class.pk %}" class="btn btn-ghost">انصراف</a>
+    </div>
+  </form>
+{% endblock %}

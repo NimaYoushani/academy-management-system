@@ -1,0 +1,51 @@
+{% extends "mentor_panel/base_mentor.html" %}
+{% block title %}هفته {{ week_index }} — {{ school_class.name }}{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// weekly report — هفته {{ week_index }} از {{ total_weeks }}</span>
+      <h1>{{ school_class.name }} — هفته {{ week_index }}</h1>
+      <p class="desc">{% if week_start %}بازه: {{ week_start|jalali:"Y/m/d" }} تا {{ week_end|jalali:"Y/m/d" }}{% endif %}</p>
+    </div>
+    <div class="page-head-actions">
+      <a href="{% url 'mentor_panel:weekly_report_weeks' school_class.pk %}" class="btn btn-outline btn-sm">لیست هفته‌ها</a>
+    </div>
+  </div>
+
+  {% if status == "future" %}
+    <div class="alert-row info"><span class="tag">اطلاع</span><span>این هفته هنوز شروع نشده است.</span></div>
+  {% elif status == "missed" %}
+    <div class="alert-row danger">
+      <span class="tag">دیرکرد</span>
+      <span>بازه‌ی ثبت گزارش این هفته به پایان رسیده و دسترسی ثبت/ویرایش برای شما بسته است. اگر لازم دارید گزارش این هفته را ثبت کنید، از مدیر بخواهید دسترسی آن را برایتان باز کند.</span>
+      <a
+        href="{% url 'mentor_panel:class_detail' school_class.pk %}?subject={{ subject_text|urlencode }}&message={{ message_text|urlencode }}#note-form"
+        class="btn btn-primary btn-sm" style="flex-shrink:0;"
+      >درخواست باز شدن دسترسی</a>
+    </div>
+  {% elif status == "completed_locked" %}
+    <div class="alert-row info"><span class="tag">تکمیل‌شده</span><span>نظرسنجی این هفته به پایان رسیده و بازه‌ی ثبت هم گذشته — گزارش‌ها فقط قابل مشاهده‌اند.</span></div>
+  {% endif %}
+
+  <div class="card section-gap">
+    <div class="card-title">گزارش‌های ثبت‌شده ({{ reported_count }} از {{ students_total }})</div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th class="gutter">#</th><th>دانش‌آموز</th><th>میانگین</th><th>توضیحات</th></tr></thead>
+        <tbody>
+          {% for r in reports %}
+            <tr>
+              <td class="gutter">{{ forloop.counter }}</td>
+              <td class="cell-primary">{{ r.student.full_name }}</td>
+              <td class="mono">{{ r.average_score|default:"—" }}</td>
+              <td class="cell-sub">{{ r.notes|default:"—" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4"><div class="empty-state"><p>گزارشی برای این هفته ثبت نشده است.</p></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

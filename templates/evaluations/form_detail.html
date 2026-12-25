@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}{{ eval_form.title }}{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// evaluation form builder</span>
+      <h1>{{ eval_form.title }}</h1>
+      <p class="desc">
+        {{ eval_form.get_form_for_display }} ·
+        {% if eval_form.is_active %}<span class="badge badge-success">فعال</span>{% else %}<span class="badge badge-neutral">غیرفعال</span>{% endif %}
+        {% if courses_using %} · استفاده‌شده در {{ courses_using.count }} دوره{% endif %}
+      </p>
+    </div>
+    <div class="page-head-actions">
+      <a href="{% url 'evaluations:form_edit' eval_form.pk %}" class="btn btn-outline">ویرایش فرم</a>
+      <form method="post" action="{% url 'evaluations:form_toggle' eval_form.pk %}" {% if eval_form.is_active %}data-confirm="این فرم غیرفعال شود؟ تا وقتی فرم دیگری برای این نوع گزارش فعال نشود، منتور/استاد نمی‌توانند گزارش هفتگی ثبت کنند."{% endif %}>
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline">{% if eval_form.is_active %}غیرفعال کردن{% else %}فعال کردن{% endif %}</button>
+      </form>
+    </div>
+  </div>
+
+  {% if courses_using %}
+    <div class="alert-row info" style="margin-bottom:16px;">
+      <span class="tag">اطلاع</span>
+      <span>این فرم به‌عنوان فرم ارزیابی در {{ courses_using.count }} دوره تنظیم شده: {% for c in courses_using %}{{ c.title }}{% if not forloop.last %}، {% endif %}{% endfor %}</span>
+    </div>
+  {% endif %}
+
+  <div class="card">
+    <div class="card-title" style="display:flex; justify-content:space-between; align-items:center;">
+      <span>سوالات فرم ({{ questions|length }})</span>
+      <a href="{% url 'evaluations:question_create' eval_form.pk %}" class="btn btn-primary btn-sm">+ افزودن سوال</a>
+    </div>
+
+    {% for q in questions %}
+      <div class="alert-row" style="align-items:flex-start;">
+        <span class="tag mono">{{ forloop.counter }}</span>
+        <div style="flex:1;">
+          <b>{{ q.text }}</b>
+          <div class="cell-sub">
+            نوع: {{ q.get_question_type_display }}
+            {% if q.question_type == "choice" and q.choices %} — گزینه‌ها: {{ q.choices }}{% endif %}
+            {% if q.question_type == "score" %} — برچسب نمودار: {{ q.display_label }}{% endif %}
+          </div>
+        </div>
+        <div class="row-actions">
+          <form method="post" action="{% url 'evaluations:question_move' q.pk 'up' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-ghost btn-sm" {% if forloop.first %}disabled{% endif %}>▲</button>
+          </form>
+          <form method="post" action="{% url 'evaluations:question_move' q.pk 'down' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-ghost btn-sm" {% if forloop.last %}disabled{% endif %}>▼</button>
+          </form>
+          <a href="{% url 'evaluations:question_edit' q.pk %}" class="btn btn-ghost btn-sm">ویرایش</a>
+          <form method="post" action="{% url 'evaluations:question_delete' q.pk %}" data-confirm="این سوال حذف شود؟ در صورتی که پاسخی برای این سوال ثبت شده باشد، آن پاسخ‌ها نیز حذف می‌شوند.">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-ghost btn-sm">حذف</button>
+          </form>
+        </div>
+      </div>
+    {% empty %}
+      <div class="empty-state"><p>هنوز سوالی برای این فرم اضافه نشده است.</p></div>
+    {% endfor %}
+  </div>
+
+  <div class="card section-gap">
+    <div class="card-title">حذف فرم</div>
+    <p class="form-help">
+      {% if answer_count %}
+        این فرم دارای {{ answer_count }} پاسخ ثبت‌شده در گزارش‌های هفتگی است. حذف فرم، سوالات و تمام پاسخ‌های مرتبط را برای همیشه پاک می‌کند.
+      {% else %}
+        هنوز پاسخی برای سوالات این فرم ثبت نشده است.
+      {% endif %}
+    </p>
+    <form method="post" action="{% url 'evaluations:form_delete' eval_form.pk %}" data-confirm="فرم «{{ eval_form.title }}» و تمام سوالات و پاسخ‌های آن برای همیشه حذف شود؟ این عمل قابل بازگشت نیست.">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-danger">حذف کامل فرم</button>
+    </form>
+  </div>
+{% endblock %}

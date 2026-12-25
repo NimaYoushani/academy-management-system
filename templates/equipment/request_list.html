@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}درخواست‌های تجهیزات{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// equipment</span>
+      <h1>درخواست‌های تجهیزات</h1>
+      <p class="desc">درخواست‌های ثبت‌شده توسط منتورها برای کلاس‌ها.</p>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th class="gutter">#</th><th>وسیله</th><th>تعداد</th><th>کلاس</th><th>درخواست‌دهنده</th><th>توضیحات</th><th>وضعیت</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for r in requests %}
+          <tr>
+            <td class="gutter">{{ forloop.counter }}</td>
+            <td class="cell-primary">{{ r.equipment }}</td>
+            <td class="mono">{{ r.quantity }}</td>
+            <td>{{ r.school_class }}</td>
+            <td>{{ r.requested_by }}</td>
+            <td class="cell-sub">{{ r.description|default:"—" }}</td>
+            <td>
+              {% if r.status == "pending" %}<span class="badge badge-warn">در انتظار</span>
+              {% elif r.status == "approved" %}<span class="badge badge-success">تاییدشده</span>
+              {% else %}<span class="badge badge-danger">رد شده</span>{% endif %}
+            </td>
+            <td>
+              {% if r.status == "pending" %}
+                <div class="row-actions">
+                  <form method="post" action="{% url 'equipment:request_review' r.pk 'approve' %}">
+                    {% csrf_token %}<button class="btn btn-success btn-sm">تایید</button>
+                  </form>
+                  <form method="post" action="{% url 'equipment:request_review' r.pk 'reject' %}" data-confirm="این درخواست تجهیزات رد شود؟">
+                    {% csrf_token %}<button class="btn btn-danger btn-sm">رد</button>
+                  </form>
+                </div>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="8"><div class="empty-state"><p>درخواستی ثبت نشده است.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

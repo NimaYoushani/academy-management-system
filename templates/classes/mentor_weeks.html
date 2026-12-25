@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}گزارش‌های هفتگی منتور — {{ school_class.name }}{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// class management</span>
+      <h1>گزارش‌های هفتگی منتور — {{ school_class.name }}</h1>
+      <p class="desc">
+        {{ total_weeks }} هفته، از تاریخ شروع کلاس. منتور فقط می‌تواند در بازه‌ی همان هفته گزارش ثبت کند؛
+        اگر بازه‌ی هفته‌ای گذشته و منتور گزارش نداده، می‌توانید دسترسی آن را دوباره برایش باز کنید.
+      </p>
+    </div>
+    <div class="page-head-actions">
+      <form method="post" action="{% url 'classes:mentor_weeks_bulk_unlock' school_class.pk %}"
+            data-confirm="دسترسی ثبت/ویرایش تمام هفته‌های عقب‌افتادهٔ این کلاس یک‌جا برای منتور باز شود؟">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline">باز کردن همه‌ی دسترسی‌های عقب‌افتاده</button>
+      </form>
+      <form method="post" action="{% url 'classes:mentor_weeks_bulk_lock' school_class.pk %}"
+            data-confirm="تمام دسترسی‌های بازشده‌ی این کلاس دوباره قفل شود؟">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-ghost">قفل کردن دوباره‌ی همه</button>
+      </form>
+      <a href="{% url 'classes:detail' school_class.pk %}" class="btn btn-outline">بازگشت به کلاس</a>
+    </div>
+  </div>
+
+  {% if not weeks %}
+    <div class="card"><div class="empty-state"><p>برای این کلاس تاریخ شروع تنظیم نشده یا هفته‌ای تعریف نشده است.</p></div></div>
+  {% else %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th class="gutter">هفته</th><th>بازه</th><th>وضعیت</th><th>گزارش‌ها</th><th>عملیات</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for w in weeks %}
+            <tr>
+              <td class="gutter mono">{{ w.index }}</td>
+              <td class="mono">{{ w.start|jalali:"Y/m/d" }} تا {{ w.end|jalali:"Y/m/d" }}</td>
+              <td>
+                {% if w.status == "active" %}<span class="badge badge-success">هفته جاری</span>
+                {% elif w.status == "unlocked" %}<span class="badge badge-warn">بازشده توسط شما</span>
+                {% elif w.status == "missed" %}<span class="badge badge-danger">دیرکرد — ثبت نشده</span>
+                {% elif w.status == "completed_locked" %}<span class="badge badge-neutral">تکمیل شده</span>
+                {% else %}<span class="badge badge-neutral">هنوز نرسیده</span>{% endif %}
+              </td>
+              <td class="mono">{{ w.reported_count }} / {{ w.students_total }}</td>
+              <td>
+                {% if w.status == "missed" or w.status == "completed_locked" %}
+                  <form method="post" action="{% url 'classes:mentor_week_toggle_unlock' school_class.pk w.index %}" style="display:flex; gap:6px;" data-confirm="دسترسی ثبت/ویرایش هفته {{ w.index }} برای منتور دوباره باز شود؟">
+                    {% csrf_token %}
+                    <input type="text" name="note" class="form-input" placeholder="یادداشت اختیاری" style="width:160px;">
+                    <button type="submit" class="btn btn-outline btn-sm">باز کردن دسترسی</button>
+                  </form>
+                {% elif w.status == "unlocked" %}
+                  <form method="post" action="{% url 'classes:mentor_week_toggle_unlock' school_class.pk w.index %}" data-confirm="دسترسی باز‌شده‌ی هفته {{ w.index }} دوباره قفل شود؟">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-ghost btn-sm">قفل مجدد</button>
+                  </form>
+                {% else %}
+                  <span class="cell-sub">—</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+{% endblock %}

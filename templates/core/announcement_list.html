@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}تاریخچه اطلاعیه‌ها{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// group sms</span>
+      <h1>تاریخچه اطلاعیه‌ها</h1>
+      <p class="desc">اطلاعیه‌های پیامکی ارسال‌شده به خانواده‌ها.</p>
+    </div>
+    <div class="page-head-actions">
+      <a href="{% url 'core_announcements:announcement_create' %}" class="btn btn-primary">اطلاعیه جدید</a>
+    </div>
+  </div>
+
+  <div class="card">
+    {% for a in announcements %}
+      <div class="alert-row info" style="align-items:flex-start;">
+        <span class="tag mono">{{ a.created_at|jalali:"Y/m/d H:i" }}</span>
+        <div style="flex:1;">
+          <b>{{ a.title }}</b>
+          <div class="cell-sub">{{ a.body|truncatechars:140 }}</div>
+          <div class="cell-sub">
+            {% if a.send_to_all %}همه دانش‌آموزان{% else %}{% for c in a.classes.all %}{{ c.name }}{% if not forloop.last %}، {% endif %}{% endfor %}{% endif %}
+          </div>
+        </div>
+        <div class="row-actions">
+          <span class="badge badge-success">{{ a.sent_count }} ارسال شد</span>
+          {% if a.failed_count %}<span class="badge badge-danger">{{ a.failed_count }} ناموفق</span>{% endif %}
+        </div>
+      </div>
+    {% empty %}
+      <div class="empty-state"><div class="glyph">[ ]</div><p>هنوز اطلاعیه‌ای ارسال نشده است.</p></div>
+    {% endfor %}
+  </div>
+{% endblock %}

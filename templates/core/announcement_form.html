@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}اطلاعیه جدید{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// group sms</span>
+      <h1>اطلاعیه و پیامک گروهی</h1>
+      <p class="desc">برای یک یا چند کلاس (یا همه‌ی دانش‌آموزان) اطلاعیه بنویسید — پیامک برای شماره‌ی والدینِ هرکدام ارسال می‌شود.</p>
+    </div>
+    <div class="page-head-actions">
+      <a href="{% url 'core_announcements:announcement_list' %}" class="btn btn-outline">تاریخچه اطلاعیه‌ها</a>
+    </div>
+  </div>
+
+  {% if not sms_enabled %}
+    <div class="alert-row warn" style="margin-bottom:16px;">
+      <span class="tag">غیرفعال</span>
+      <span>ارسال پیامک در تنظیمات آموزشگاه فعال نیست. <a href="{% url 'settings:settings_edit' %}">رفتن به تنظیمات</a></span>
+    </div>
+  {% endif %}
+
+  <form method="post" class="form-card">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="messages">{% for e in form.non_field_errors %}<div class="msg error">{{ e }}</div>{% endfor %}</div>
+    {% endif %}
+
+    <div class="form-row single">
+      <div class="form-group">
+        <label class="form-label">عنوان</label>
+        {{ form.title }}
+        {% if form.title.errors %}<div class="msg error">{{ form.title.errors|join:", " }}</div>{% endif %}
+      </div>
+    </div>
+    <div class="form-row single">
+      <div class="form-group">
+        <label class="form-label">متن اطلاعیه</label>
+        {{ form.body }}
+        {% if form.body.errors %}<div class="msg error">{{ form.body.errors|join:", " }}</div>{% endif %}
+      </div>
+    </div>
+
+    <div class="form-row single">
+      <div class="form-group form-check-row">
+        <label class="form-label" style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+          {{ form.send_to_all }} ارسال به همه دانش‌آموزان
+        </label>
+      </div>
+    </div>
+    <div class="form-row single">
+      <div class="form-group">
+        <label class="form-label">یا انتخاب کلاس‌های مشخص</label>
+        {{ form.classes }}
+        <p class="form-help">برای انتخاب چند کلاس، کلید Ctrl (یا Cmd) را نگه دارید.</p>
+        {% if form.classes.errors %}<div class="msg error">{{ form.classes.errors|join:", " }}</div>{% endif %}
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">ارسال اطلاعیه</button>
+    </div>
+  </form>
+{% endblock %}

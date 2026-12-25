@@ -1,0 +1,37 @@
+{% extends "teacher_panel/base_teacher.html" %}
+{% block title %}ثبت نمرات — {{ exam.title }}{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// {{ school_class.name }}</span>
+      <h1>ثبت نمرات — {{ exam.title }}</h1>
+      <p class="desc">{{ exam.get_exam_type_display }} · حداکثر نمره {{ exam.max_score }}{% if exam.exam_date %} · {{ exam.exam_date|jalali:"Y/m/d" }}{% endif %}</p>
+    </div>
+  </div>
+
+  <form method="post" class="form-card" style="max-width:100%;">
+    {% csrf_token %}
+    {{ formset.management_form }}
+    <div class="table-wrap" style="margin-bottom:20px;">
+      <table class="data-table">
+        <thead><tr><th>دانش‌آموز</th><th style="width:120px;">نمره (از {{ exam.max_score }})</th><th>توضیحات</th></tr></thead>
+        <tbody>
+          {% for student, f in entries %}
+            <tr>
+              <td class="cell-primary">{{ student.full_name }}</td>
+              <td>{{ f.student_id }}{{ f.score }}</td>
+              <td>{{ f.description }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="3"><div class="empty-state"><p>دانش‌آموزی در این کلاس ثبت نشده است.</p></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">ثبت نمرات</button>
+      <a href="{% url 'teacher_panel:class_detail' school_class.pk %}" class="btn btn-ghost">بازگشت به کلاس</a>
+    </div>
+  </form>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}پشتیبان‌گیری و بازیابی{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">// backup &amp; restore</span>
+      <h1>پشتیبان‌گیری و بازیابی</h1>
+      <p class="desc">یک نسخه‌ی کامل از اطلاعات سامانه (دانش‌آموزان، دوره‌ها، کلاس‌ها، ارزیابی‌ها، حضورغیاب، تجهیزات و تنظیمات) به فرمت JSON.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">دانلود نسخه پشتیبان</div>
+    <p class="form-help" style="margin-bottom:16px;">فایل خروجی را در جای امنی (خارج از هاست) نگه دارید.</p>
+    <a href="{% url 'backup:download' %}" class="btn btn-primary">دانلود بکاپ (JSON)</a>
+  </div>
+
+  <div class="card section-gap">
+    <div class="card-title">بازیابی از فایل بکاپ</div>
+    <div class="alert-row danger" style="margin-bottom:16px;">
+      <span class="tag">هشدار</span>
+      <span>بازیابی، رکوردهای موجود در فایل بکاپ را جایگزین یا اضافه می‌کند. رکوردهایی که بعد از تهیه‌ی بکاپ ساخته شده‌اند حذف نمی‌شوند، اما رکوردهای هم‌شناسه ممکن است بازنویسی شوند. این عمل قابل بازگشت نیست — پیش از ادامه حتماً یک بکاپ تازه از وضعیت فعلی بگیرید.</span>
+    </div>
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div class="form-row single">
+        <div class="form-group">
+          <label class="form-label">فایل بکاپ (JSON)</label>
+          <input type="file" name="file" accept=".json" class="form-input-file" required>
+        </div>
+      </div>
+      <div class="form-row single">
+        <div class="form-group">
+          <label class="form-label">برای تایید، عبارت «بازیابی اطلاعات» را دقیقاً تایپ کنید</label>
+          <input type="text" name="confirm_text" class="form-input" required>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-danger">بازیابی اطلاعات</button>
+      </div>
+    </form>
+  </div>
+{% endblock %}
