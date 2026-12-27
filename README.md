@@ -53,12 +53,7 @@ python manage.py seed_demo
 python manage.py runserver
 ```
 
-The demo seed creates a local test account:
-
-- **Username:** admin
-- **Password:** admin12345
-
-Use these credentials only in a local development environment. Change or remove demo accounts and passwords before deploying anywhere accessible to others.
+The demo seed creates sample local data and a development account. Review the seed command or project documentation for local-only login details. Never expose a seeded account on a public deployment; set a unique password before deployment.
 
 ## 🔐 Production checklist
 
