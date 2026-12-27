@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:172554,55:1D4ED8,100:7C3AED&height=180&section=header&text=Academy%20Management%20System&fontSize=36&fontColor=FFFFFF&fontAlignY=38&desc=A%20Persian%20RTL%20Platform%20for%20Programming%20Academies&descAlignY=60&descSize=13" alt="Academy Management System banner" width="100%" />
+  <img src="docs/banner.svg" alt="Academy Management System banner" width="100%" />
 </p>
 <p align="center">
   <img src="https://img.shields.io/badge/Django-6.0.7-092E20?style=for-the-badge&logo=django&logoColor=white" alt="Django" />
